@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme: light; background: #ffffff;" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="712px" height="735px" viewBox="0 0 712 735" id="ge-svg-9mwxhiMwSF3gkzTTJ1jC">
+  <title>2. Kiểm tra và nhập dữ liệu</title>
+  <style type="text/css">@supports (color: light-dark(#000, #fff)) { #ge-svg-9mwxhiMwSF3gkzTTJ1jC { --ge-adaptive-fg: light-dark(#000000, var(--ge-light-color, #ffffff)); } }</style>
+  <defs />
+  <rect fill="#ffffff" width="100%" height="100%" x="0" y="0" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));" />
+  <g>
+    <g data-cell-id="0">
+      <g data-cell-id="1">
+        <g data-cell-id="A">
+          <g transform="translate(0.5,0.5)">
+            <rect x="284" y="20" width="220" height="62" rx="8.68" ry="8.68" fill="#dae8fc" stroke="#6c8ebf" pointer-events="all" style="fill: light-dark(rgb(218, 232, 252), rgb(29, 41, 59)); stroke: light-dark(rgb(108, 142, 191), rgb(92, 121, 163));" />
+          </g>
+          <g>
+            <g>
+              <text x="394" y="56" fill="#000000" font-family="Helvetica" font-size="15px" text-anchor="middle" font-weight="bold" style="fill: var(--ge-adaptive-fg, #000000);">CSV và mã băm tệp</text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="B">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 394 155 L 524 197 L 394 239 L 264 197 Z" fill="#fff2cc" stroke="#d6b656" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(255, 242, 204), rgb(40, 29, 0)); stroke: light-dark(rgb(214, 182, 86), rgb(109, 81, 0));" />
+          </g>
+          <g>
+            <g>
+              <text x="394" y="202" fill="#000000" font-family="Helvetica" font-size="15px" text-anchor="middle" font-weight="bold" style="fill: var(--ge-adaptive-fg, #000000);">Đúng cột, kiểu và miền?</text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="C">
+          <g transform="translate(0.5,0.5)">
+            <rect x="20" y="301" width="220" height="62" rx="8.68" ry="8.68" fill="#dae8fc" stroke="#6c8ebf" pointer-events="all" style="fill: light-dark(rgb(218, 232, 252), rgb(29, 41, 59)); stroke: light-dark(rgb(108, 142, 191), rgb(92, 121, 163));" />
+          </g>
+          <g>
+            <g>
+              <text x="130" y="328" fill="#000000" font-family="Helvetica" font-size="15px" text-anchor="middle" font-weight="bold" style="fill: var(--ge-adaptive-fg, #000000);">
+                <tspan x="130" y="328">Ghi vị trí lỗi để sửa và kiểm</tspan>
+                <tspan x="130" y="346">tra lại</tspan>
+              </text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="D">
+          <g transform="translate(0.5,0.5)">
+            <rect x="284" y="299" width="220" height="62" rx="8.68" ry="8.68" fill="#dae8fc" stroke="#6c8ebf" pointer-events="all" style="fill: light-dark(rgb(218, 232, 252), rgb(29, 41, 59)); stroke: light-dark(rgb(108, 142, 191), rgb(92, 121, 163));" />
+          </g>
+          <g>
+            <g>
+              <text x="394" y="335" fill="#000000" font-family="Helvetica" font-size="15px" text-anchor="middle" font-weight="bold" style="fill: var(--ge-adaptive-fg, #000000);">Rà trùng và ngoại lệ</text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="E">
+          <g transform="translate(0.5,0.5)">
+            <rect x="284" y="421" width="220" height="62" rx="8.68" ry="8.68" fill="#dae8fc" stroke="#6c8ebf" pointer-events="all" style="fill: light-dark(rgb(218, 232, 252), rgb(29, 41, 59)); stroke: light-dark(rgb(108, 142, 191), rgb(92, 121, 163));" />
+          </g>
+          <g>
+            <g>
+              <text x="394" y="448" fill="#000000" font-family="Helvetica" font-size="15px" text-anchor="middle" font-weight="bold" style="fill: var(--ge-adaptive-fg, #000000);">
+                <tspan x="394" y="448">Nạp qua ORM theo mã băm</tspan>
+                <tspan x="394" y="466">và số dòng</tspan>
+              </text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="F">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 394 521 L 524 563 L 394 605 L 264 563 Z" fill="#fff2cc" stroke="#d6b656" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(255, 242, 204), rgb(40, 29, 0)); stroke: light-dark(rgb(214, 182, 86), rgb(109, 81, 0));" />
+          </g>
+          <g>
+            <g>
+              <text x="394" y="568" fill="#000000" font-family="Helvetica" font-size="15px" text-anchor="middle" font-weight="bold" style="fill: var(--ge-adaptive-fg, #000000);">Số dòng của lô khớp nguồn?</text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="G">
+          <g transform="translate(0.5,0.5)">
+            <rect x="70" y="643" width="220" height="62" rx="8.68" ry="8.68" fill="#dae8fc" stroke="#6c8ebf" pointer-events="all" style="fill: light-dark(rgb(218, 232, 252), rgb(29, 41, 59)); stroke: light-dark(rgb(108, 142, 191), rgb(92, 121, 163));" />
+          </g>
+          <g>
+            <g>
+              <text x="180" y="670" fill="#000000" font-family="Helvetica" font-size="15px" text-anchor="middle" font-weight="bold" style="fill: var(--ge-adaptive-fg, #000000);">
+                <tspan x="180" y="670">Hoàn tác giao dịch và kiểm</tspan>
+                <tspan x="180" y="688">tra nhật ký</tspan>
+              </text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="H">
+          <g transform="translate(0.5,0.5)">
+            <rect x="470" y="651" width="220" height="62" rx="8.68" ry="8.68" fill="#dae8fc" stroke="#6c8ebf" pointer-events="all" style="fill: light-dark(rgb(218, 232, 252), rgb(29, 41, 59)); stroke: light-dark(rgb(108, 142, 191), rgb(92, 121, 163));" />
+          </g>
+          <g>
+            <g>
+              <text x="580" y="678" fill="#000000" font-family="Helvetica" font-size="15px" text-anchor="middle" font-weight="bold" style="fill: var(--ge-adaptive-fg, #000000);">
+                <tspan x="580" y="678">Xác nhận lô và lưu nhật ký</tspan>
+                <tspan x="580" y="696">nhập</tspan>
+              </text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="e1">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 394 82 L 394 146.88" fill="none" stroke="#475569" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+            <path d="M 394 153.88 L 390.5 146.88 L 397.5 146.88 Z" fill="#475569" stroke="#475569" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(71, 85, 105), rgb(155, 167, 184)); stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+          </g>
+        </g>
+        <g data-cell-id="e2">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 264 197 L 130 197 L 130 292.88" fill="none" stroke="#475569" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+            <path d="M 130 299.88 L 126.5 292.88 L 133.5 292.88 Z" fill="#475569" stroke="#475569" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(71, 85, 105), rgb(155, 167, 184)); stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+          </g>
+          <g>
+            <g>
+              <text x="188" y="185" fill="#334155" font-family="Helvetica" font-size="13px" text-anchor="middle" font-weight="bold" style="fill: light-dark(rgb(51, 65, 85), rgb(172, 184, 201));" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke fill">Không</text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="e3">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 394 239 L 394 290.88" fill="none" stroke="#475569" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+            <path d="M 394 297.88 L 390.5 290.88 L 397.5 290.88 Z" fill="#475569" stroke="#475569" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(71, 85, 105), rgb(155, 167, 184)); stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+          </g>
+          <g>
+            <g>
+              <text x="430" y="269" fill="#334155" font-family="Helvetica" font-size="13px" text-anchor="middle" font-weight="bold" style="fill: light-dark(rgb(51, 65, 85), rgb(172, 184, 201));" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke fill">Có</text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="e4">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 394 361 L 394 412.88" fill="none" stroke="#475569" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+            <path d="M 394 419.88 L 390.5 412.88 L 397.5 412.88 Z" fill="#475569" stroke="#475569" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(71, 85, 105), rgb(155, 167, 184)); stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+          </g>
+        </g>
+        <g data-cell-id="e5">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 394 483 L 394 512.88" fill="none" stroke="#475569" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+            <path d="M 394 519.88 L 390.5 512.88 L 397.5 512.88 Z" fill="#475569" stroke="#475569" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(71, 85, 105), rgb(155, 167, 184)); stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+          </g>
+        </g>
+        <g data-cell-id="e6">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 264 563 L 180 563 L 180 634.88" fill="none" stroke="#475569" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+            <path d="M 180 641.88 L 176.5 634.88 L 183.5 634.88 Z" fill="#475569" stroke="#475569" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(71, 85, 105), rgb(155, 167, 184)); stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+          </g>
+          <g>
+            <g>
+              <text x="219" y="553" fill="#334155" font-family="Helvetica" font-size="13px" text-anchor="middle" font-weight="bold" style="fill: light-dark(rgb(51, 65, 85), rgb(172, 184, 201));" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke fill">Không</text>
+            </g>
+          </g>
+        </g>
+        <g data-cell-id="e7">
+          <g transform="translate(0.5,0.5)">
+            <path d="M 524 563 L 580 563 L 580 642.88" fill="none" stroke="#475569" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+            <path d="M 580 649.88 L 576.5 642.88 L 583.5 642.88 Z" fill="#475569" stroke="#475569" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(71, 85, 105), rgb(155, 167, 184)); stroke: light-dark(rgb(71, 85, 105), rgb(155, 167, 184));" />
+          </g>
+          <g>
+            <g>
+              <text x="567" y="553" fill="#334155" font-family="Helvetica" font-size="13px" text-anchor="middle" font-weight="bold" style="fill: light-dark(rgb(51, 65, 85), rgb(172, 184, 201));" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke fill">Có</text>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+  <switch>
+    <g requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" />
+  </switch>
+</svg>

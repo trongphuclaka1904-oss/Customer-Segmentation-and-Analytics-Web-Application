@@ -9,33 +9,15 @@ Nhân viên kinh doanh cần biết khách nào có mức chi tiêu tương tự
 
 Nhóm dự kiến huấn luyện theo đợt và gán cụm khi người dùng gửi yêu cầu. CSV chỉ dùng để nhập dữ liệu. Cả hai luồng đều đọc dữ liệu từ PostgreSQL qua SQLAlchemy. Nguyễn Tuấn Vỹ phụ trách nhập dữ liệu, huấn luyện theo đợt và phân tích cụm. Nguyễn Hoàng Trọng Phúc phụ trách lưu trữ, API và giao diện. Hai luồng dùng chung [quy ước dữ liệu và phiên bản mô hình](03-Project-Architecture-and-File-Structure-Topic-7.md).
 
-```mermaid
-flowchart TD
-    A["CSV của UCI"] --> B["Kiểm tra và nhập qua SQLAlchemy"]
-    B --> C[("PostgreSQL")]
-    C -->|Truy vấn lô qua ORM| D["Huấn luyện và chọn K"]
-    D --> E["Gói mô hình theo phiên bản"]
-    D -->|Ghi phiên bản và nhãn qua ORM| C
-    F["Nhân viên dùng React"] -->|Gửi biểu mẫu| G["FastAPI"]
-    E -->|Nạp gói đã kích hoạt| G
-    G <-->|SQLAlchemy| C
-    G -->|JSON| F
-```
+![Từ hồ sơ chi tiêu đến cụm khách hàng](../documents/implementation-pipeline-diagrams/01-overview.svg)
+
+[Tệp draw.io để chỉnh sửa bốn sơ đồ](../documents/02-Implementation-Pipeline-Topic-7.drawio)
 
 ## 2. Kiểm tra và nhập dữ liệu
 
 Theo kết quả kiểm tra nguồn của nhóm, tệp [UCI Wholesale Customers, mã 292](https://archive.ics.uci.edu/dataset/292/wholesale+customers) có 440 dòng, 8 cột số nguyên, 0 ô trống và 0 dòng trùng toàn bộ. Khi nhập, cần đối chiếu số dòng trong PostgreSQL với đúng lô nguồn. Mỗi dòng đại diện cho một khách hàng. Tệp không có ID hoặc nhãn cụm chuẩn.
 
-```mermaid
-flowchart TD
-    A["CSV và mã băm tệp"] --> B{"Đúng cột, kiểu và miền?"}
-    B -->|Không| C["Ghi vị trí lỗi để sửa và kiểm tra lại"]
-    B -->|Có| D["Rà trùng và ngoại lệ"]
-    D --> E["Nạp qua ORM theo mã băm và số dòng"]
-    E --> F{"Số dòng của lô khớp nguồn?"}
-    F -->|Không| G["Hoàn tác giao dịch và kiểm tra nhật ký"]
-    F -->|Có| H["Xác nhận lô và lưu nhật ký nhập"]
-```
+![Kiểm tra và nhập dữ liệu](../documents/implementation-pipeline-diagrams/02-data-import.svg)
 
 | Đầu vào | Xử lý | Đầu ra |
 |---|---|---|
@@ -46,19 +28,7 @@ flowchart TD
 
 ## 3. Huấn luyện, đánh giá và đóng gói
 
-```mermaid
-flowchart TD
-    A["Lô đã đối soát trong PostgreSQL"] --> B["SQLAlchemy lấy ID và sáu khoản chi"]
-    B --> C["StandardScaler"]
-    C --> D["K-Means với K từ 2 đến 8"]
-    D --> E["So sánh chỉ số, quy mô và hồ sơ"]
-    B -->|Chi tiêu gốc theo ID| E
-    E --> F["Chọn K sau khi thử nhiều seed"]
-    C --> G["PCA hai chiều để vẽ"]
-    G --> H["Đóng gói scaler, K-Means và PCA"]
-    F --> H
-    H --> I["Kiểm tra gói, ghi nhãn và kích hoạt phiên bản"]
-```
+![Huấn luyện, đánh giá và đóng gói](../documents/implementation-pipeline-diagrams/03-model-training.svg)
 
 ### 3.1. Tạo ma trận và huấn luyện
 
@@ -96,23 +66,7 @@ Vỹ bàn giao gói cùng thứ tự cột, kiểu dữ liệu, K, seed, số m�
 
 ## 4. Gán cụm khi sử dụng ứng dụng
 
-```mermaid
-flowchart TD
-    A["React gửi hồ sơ hoặc ID"] --> B{"Pydantic kiểm tra đầu vào"}
-    B -->|Sai| C["422 và trường cần sửa"]
-    B -->|Hợp lệ| D["Đối chiếu khóa yêu cầu"]
-    D -->|Đã xử lý| E["Trả kết quả cũ hoặc 409 nếu khác nội dung"]
-    D -->|Thao tác mới| F["Tạo hoặc đọc hồ sơ trong giao dịch"]
-    F -->|Chỉ lưu| G["Lưu phản hồi và commit"]
-    F -->|Cần gán| H["Dùng scaler và K-Means đã lưu"]
-    H --> I["Ghi nhãn, phiên bản và thời điểm"]
-    I --> G
-    G --> J["201 và JSON cho React"]
-    F -->|Không tìm thấy khách| K["Rollback và trả lỗi"]
-    H -->|Lỗi mô hình| K
-    I -->|Lỗi ghi| K
-    G -->|Giao dịch thất bại| K
-```
+![Gán cụm khi sử dụng ứng dụng](../documents/implementation-pipeline-diagrams/04-segment-assignment.svg)
 
 | Đầu vào | Xử lý | Đầu ra |
 |---|---|---|
