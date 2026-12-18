@@ -9,15 +9,15 @@ Nhân viên kinh doanh cần biết khách nào có mức chi tiêu tương tự
 
 Nhóm dự kiến huấn luyện theo đợt và gán cụm khi người dùng gửi yêu cầu. CSV chỉ dùng để nhập dữ liệu. Cả hai luồng đều đọc dữ liệu từ PostgreSQL qua SQLAlchemy. Nguyễn Tuấn Vỹ phụ trách nhập dữ liệu, huấn luyện theo đợt và phân tích cụm. Nguyễn Hoàng Trọng Phúc phụ trách lưu trữ, API và giao diện. Hai luồng dùng chung [quy ước dữ liệu và phiên bản mô hình](03-Project-Architecture-and-File-Structure-Topic-7.md).
 
-![Từ hồ sơ chi tiêu đến cụm khách hàng](../documents/implementation-pipeline-diagrams/01-overview.svg)
+![Từ hồ sơ chi tiêu đến cụm khách hàng](../work/implementation-pipeline-diagrams/01-overview.svg)
 
-[Tệp draw.io để chỉnh sửa bốn sơ đồ](../documents/02-Implementation-Pipeline-Topic-7.drawio)
+[Tệp draw.io để chỉnh sửa bốn sơ đồ](../work/02-Implementation-Pipeline-Topic-7.drawio)
 
 ## 2. Kiểm tra và nhập dữ liệu
 
 Theo kết quả kiểm tra nguồn của nhóm, tệp [UCI Wholesale Customers, mã 292](https://archive.ics.uci.edu/dataset/292/wholesale+customers) có 440 dòng, 8 cột số nguyên, 0 ô trống và 0 dòng trùng toàn bộ. Khi nhập, cần đối chiếu số dòng trong PostgreSQL với đúng lô nguồn. Mỗi dòng đại diện cho một khách hàng. Tệp không có ID hoặc nhãn cụm chuẩn.
 
-![Kiểm tra và nhập dữ liệu](../documents/implementation-pipeline-diagrams/02-data-import.svg)
+![Kiểm tra và nhập dữ liệu](../work/implementation-pipeline-diagrams/02-data-import.svg)
 
 | Đầu vào | Xử lý | Đầu ra |
 |---|---|---|
@@ -28,7 +28,7 @@ Theo kết quả kiểm tra nguồn của nhóm, tệp [UCI Wholesale Customers,
 
 ## 3. Huấn luyện, đánh giá và đóng gói
 
-![Huấn luyện, đánh giá và đóng gói](../documents/implementation-pipeline-diagrams/03-model-training.svg)
+![Huấn luyện, đánh giá và đóng gói](../work/implementation-pipeline-diagrams/03-model-training.svg)
 
 ### 3.1. Tạo ma trận và huấn luyện
 
@@ -66,7 +66,7 @@ Vỹ bàn giao gói cùng thứ tự cột, kiểu dữ liệu, K, seed, số m�
 
 ## 4. Gán cụm khi sử dụng ứng dụng
 
-![Gán cụm khi sử dụng ứng dụng](../documents/implementation-pipeline-diagrams/04-segment-assignment.svg)
+![Gán cụm khi sử dụng ứng dụng](../work/implementation-pipeline-diagrams/04-segment-assignment.svg)
 
 | Đầu vào | Xử lý | Đầu ra |
 |---|---|---|
