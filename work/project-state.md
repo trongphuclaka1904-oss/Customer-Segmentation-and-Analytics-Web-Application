@@ -57,3 +57,17 @@ The local PowerPoint renderer was unavailable in this environment. XML content, 
 - Backup: `work/project-backup/01-Presentation-before-investor-notes-edit.pptx`
 - Verification: Prepared package contains `[Content_Types].xml`, 12 slides and 12 notes slides. The original target is currently locked by another process and still needs replacement in place.
 - The investor-style notes were copied into the original target after the file lock was released. Temporary investor copy was removed.
+
+## Revision r5
+
+- File: `Midterm-Submission/01-Presentation-Topic-7.pptx`
+- Purpose: Applied consistency edits from the comparison with documents 02 and 03. Corrected slide counters 7–10 to 07/12–10/12, changed the dataset wording to 8 integer columns, expanded slide 12's primary tool list, and narrowed investor notes to the documented 440-customer annual-spend sample.
+- Backup: `work/project-backup/01-Presentation-before-consistency-edit.pptx`
+- Verification: Standard ZIP package contains `[Content_Types].xml`, 12 slides and 12 notes slides. Text replacements were found in the saved package.
+
+## Revision r6
+
+- Files: `Midterm-Submission/02-Implementation-Pipeline-Topic-7.md`, `Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md`
+- Purpose: Fixed the feature-order contradiction by making inference use the explicit schema order, replaced the vague "Người A" handoff with Nguyễn Tuấn Vỹ, and clarified that `docs/` is planned while the current documents are in `Midterm-Submission/`.
+- Backups: `work/project-backup/02-Implementation-Pipeline-before-doc-fix.md`, `work/project-backup/03-Project-Architecture-before-doc-fix.md`
+- Verification: Confirmed the explicit feature order appears consistently in both documents and all five referenced local diagram/document paths exist.

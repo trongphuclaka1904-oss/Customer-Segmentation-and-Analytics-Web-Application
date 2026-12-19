@@ -49,7 +49,7 @@ Bản Wholesale Customers của UCI có 440 dòng và 8 cột. Nhóm ghi nhận 
 |          5 | Detergents_Paper | `detergents_paper` | Chất tẩy rửa và sản phẩm giấy |
 |          6 | Delicassen       | `delicassen`       | Thực phẩm chế biến               |
 
-Sáu trường chi tiêu bắt buộc là số nguyên từ 0 đến 2.147.483.647. Pydantic xác thực kiểu số nguyên nghiêm ngặt. Backend sắp vector theo tên trường và đổi thành `float64` trước khi gọi scaler. `id` dùng để liên kết bản ghi. `channel` (1–2) và `region` (1–3) là danh mục có thể thiếu đối với hồ sơ mới.
+Sáu trường chi tiêu bắt buộc là số nguyên từ 0 đến 2.147.483.647. Pydantic xác thực kiểu số nguyên nghiêm ngặt. Backend sắp vector theo đúng thứ tự schema `fresh`, `milk`, `grocery`, `frozen`, `detergents_paper`, `delicassen` rồi đổi thành `float64` trước khi gọi scaler. `id` dùng để liên kết bản ghi. `channel` (1–2) và `region` (1–3) là danh mục có thể thiếu đối với hồ sơ mới.
 
 StandardScaler fit trên dữ liệu huấn luyện lấy từ PostgreSQL. K-Means thử K từ 2 đến 8 với `k-means++`, `n_init=20` và seed cơ sở 42. So sánh Silhouette, đường inertia, quy mô và hồ sơ chi tiêu. Dùng thêm seed để kiểm tra độ nhạy. PCA fit trên dữ liệu đã chuẩn hóa để vẽ. K-Means dùng đầy đủ sáu chiều. K cuối cùng và giá trị chỉ số được ghi sau thực nghiệm.
 
@@ -143,7 +143,7 @@ Hai thao tác minh họa tạo hai lượt trong lịch sử. Khi xem phiên b�
 
 ## 5. Tích hợp mô hình và dashboard
 
-1. Người A bàn giao gói joblib gồm StandardScaler, K-Means và PCA, kèm metadata gồm phiên bản, thứ tự cột, K, seed, số mẫu, mã băm tệp nguồn, mã băm gói và phiên bản thư viện.
+1. Nguyễn Tuấn Vỹ bàn giao gói joblib gồm StandardScaler, K-Means và PCA, kèm metadata gồm phiên bản, thứ tự cột, K, seed, số mẫu, mã băm tệp nguồn, mã băm gói và phiên bản thư viện.
 2. Backend chỉ tải gói nội bộ do nhóm tạo, đối chiếu mã băm, schema sáu trường và phiên bản thư viện. Cache theo `model_version`. Phản hồi lỗi nếu phiên bản cần thiết tải thất bại.
 3. Gán cụm bằng `scaler.transform` rồi `kmeans.predict`. Khi dựng scatter dùng `pca.transform` trên cùng vector chuẩn hóa. Giao diện hiển thị phương sai giải thích trên hai trục và chú giải mã hoặc tên cụm.
 4. Thống kê chọn một lượt gán gần nhất cho mỗi khách trong phiên bản. Tỷ trọng bằng số khách trong cụm chia số khách đã gán trong phạm vi. Trung bình và trung vị dùng đơn vị chi tiêu gốc. Cụm trống có số khách bằng 0 và thống kê chi tiêu null.
@@ -252,7 +252,7 @@ Các ca dưới đây là kế hoạch. Chạy lần lượt kiểm thử dữ l
 
 ## 11. Nội dung báo cáo và người trình bày
 
-Slide 1 giới thiệu Topic 7 và hai thành viên. Bảng sau chỉ rõ nội dung từng phần và vị trí giải thích chi tiết. Tệp 02 mô tả quy trình, tệp 03 mô tả kiến trúc. Trong cây thư mục dự kiến, docs/ đảm nhiệm vai trò của thư mục documents/ hiện tại.
+Slide 1 giới thiệu Topic 7 và hai thành viên. Bảng sau chỉ rõ nội dung từng phần và vị trí giải thích chi tiết. Tệp 02 mô tả quy trình, tệp 03 mô tả kiến trúc. Trong cây thư mục dự kiến, `docs/` sẽ chứa các tài liệu pipeline, kiến trúc và kiểm thử. Hiện tại, hai tài liệu này nằm trong `Midterm-Submission/`.
 
 | Nội dung          | Ý chính                                                                                          | Slide    | Mục tham khảo                                                 | Trình bày   |
 | ------------------ | -------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------- | ------------- |

@@ -72,7 +72,7 @@ Vỹ bàn giao gói cùng thứ tự cột, kiểu dữ liệu, K, seed, số m�
 |---|---|---|
 | `POST /customers` với sáu khoản chi và danh mục tùy chọn | Kiểm tra kiểu và miền. Nếu `assign_segment=false`, chỉ tạo hồ sơ. Nếu là `true`, tạo và gán trong cùng giao dịch. | `customer_id` và `assignment` bằng null hoặc chứa nhãn, phiên bản, thời điểm. |
 | `POST /cluster` với `customer_id` | Đọc sáu khoản chi từ hồ sơ đã có. Trả 404 nếu thiếu khách. | Dữ liệu gốc để gán, giữ nguyên ID. |
-| Sáu khoản chi cần gán | Cố định phiên bản hoạt động cho yêu cầu. Sắp theo tên cột, đổi sang `float64`, gọi `scaler.transform` rồi `kmeans.predict`. Không fit lại khi nhận yêu cầu. | Nhãn từ 0 đến K−1. Nếu gói cần dùng chưa sẵn sàng, trả 503 và hoàn tác thao tác. |
+| Sáu khoản chi cần gán | Cố định phiên bản hoạt động cho yêu cầu. Sắp theo đúng thứ tự schema `fresh`, `milk`, `grocery`, `frozen`, `detergents_paper`, `delicassen`, đổi sang `float64`, gọi `scaler.transform` rồi `kmeans.predict`. Không fit lại khi nhận yêu cầu. | Nhãn từ 0 đến K−1. Nếu gói cần dùng chưa sẵn sàng, trả 503 và hoàn tác thao tác. |
 | ID và nhãn hợp lệ | Ghi lượt gán qua SQLAlchemy. Lưu phản hồi theo `Idempotency-Key` cùng giao dịch. | Sau commit, `POST /cluster` trả `customer_id`, `segment_id`, `model_version` và `assigned_at`. Gửi lại cùng khóa và nội dung nhận kết quả cũ. |
 
 ## 5. Đọc dashboard và lịch sử
