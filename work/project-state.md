@@ -24,3 +24,11 @@
 ## Verification limitation
 
 The local PowerPoint renderer was unavailable in this environment. XML content, package structure and preserved notes were checked. A visual PowerPoint render still needs a final manual check for text wrapping and clipping.
+
+## Revision r2
+
+- File: `Midterm-Submission/01-Presentation-Topic-7.pptx`
+- Purpose: Rewrote the speaker notes for all 12 slides into concise Vietnamese speaking scripts while preserving the presenter names and the existing slide design/content.
+- Backup: `work/project-backup/01-Presentation-before-speaker-notes-edit.pptx`
+- Verification: Reopened the saved PPTX package, confirmed 12 slides and 12 notes slides, and checked that every notes slide contains the intended presenter name and script.
+- Limitation: PowerPoint rendering was unavailable locally, so visual wrapping was not manually checked in PowerPoint.
