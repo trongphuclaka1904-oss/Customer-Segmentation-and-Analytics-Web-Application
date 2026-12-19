@@ -1,6 +1,6 @@
 # Phân công công việc và sử dụng AI
 
-Tài liệu này phân chia công việc cho hai thành viên theo nội dung trong `documents/BA.docx`. Mỗi thành viên phụ trách một mảng kỹ thuật chính, có sản phẩm bàn giao rõ ràng và cùng tham gia kiểm tra toàn bộ hệ thống. Phần giữa kỳ là thiết kế, nghiên cứu và lập kế hoạch. Phần triển khai cuối kỳ được thực hiện sau khi hai bên thống nhất hợp đồng dữ liệu, phiên bản mô hình và API.
+Tài liệu này phân chia công việc cho hai thành viên theo nội dung trong [work/BA.docx](./BA.docx). Mỗi thành viên phụ trách một mảng kỹ thuật chính, có sản phẩm bàn giao rõ ràng và cùng tham gia kiểm tra toàn bộ hệ thống. Phần giữa kỳ là thiết kế, nghiên cứu và lập kế hoạch. Phần triển khai cuối kỳ được thực hiện sau khi hai bên thống nhất hợp đồng dữ liệu, phiên bản mô hình và API.
 
 ## Thành viên 1 — Nguyễn Tuấn Vỹ
 
