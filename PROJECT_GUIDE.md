@@ -1,7 +1,7 @@
 # Hướng dẫn dự án: Customer Segmentation and Analytics
 
 **Topic 7 · Nguyễn Tuấn Vỹ · Nguyễn Hoàng Trọng Phúc**
-Cập nhật: 2026-12-28 · Trạng thái: xong mã của bước 1, chuẩn bị tách hai nhánh
+Cập nhật: 2026-12-28 · Trạng thái: xong bước 1, hai người làm song song
 
 Đây là nơi bắt đầu khi làm việc với dự án. File ghi định hướng, cấu trúc, quy tắc và thứ tự triển khai cho giai đoạn cuối kỳ.
 
@@ -25,14 +25,14 @@ Luồng chính: Tổng quan → chọn cụm → danh sách khách của cụm �
 
 | # | Quyết định | Lý do | Trạng thái |
 |---|---|---|---|
-| 1 | Tiền xử lý bằng `log1p` rồi `StandardScaler` | Chi tiêu lệch mạnh, chỉ chuẩn hóa thì vài khách rất lớn chi phối các cụm | Đề xuất, cả hai xác nhận ở bước 2 |
-| 2 | K = 3 | Cân bằng giữa độ ổn định và thông tin thu được | Đề xuất, chốt sau lần chạy chính thức |
+| 1 | Tiền xử lý bằng `log1p` rồi `StandardScaler` | Chi tiêu lệch mạnh, chỉ chuẩn hóa thì vài khách rất lớn chi phối các cụm | Đề xuất, Vỹ chốt theo kết quả chính thức |
+| 2 | K = 3 | Cân bằng giữa độ ổn định và thông tin thu được | Đề xuất, Vỹ chốt theo kết quả chính thức |
 | 3 | `ml/` không truy cập database | Tránh `ml` và `backend` phụ thuộc vòng vào nhau | Áp dụng |
 | 4 | Kích hoạt phiên bản mới thì gán lại toàn bộ khách | Khách nhập từ form không bị mất nhãn | Áp dụng |
 | 5 | Giữ React, Alembic, `api/` và `services/` | Đã thống nhất ở giữa kỳ, phù hợp quy mô | Áp dụng |
-| 6 | Mỗi file chỉ có một chủ, hai phần làm độc lập rồi ghép ở cuối | Không ai phải chờ hoặc sửa file của người kia | Đề xuất, chờ Vỹ xác nhận |
+| 6 | Mỗi file chỉ có một chủ, hai phần làm độc lập và chỉ merge ở bước cuối | Không ai phải chờ hoặc sửa file của người kia | Áp dụng |
 
-Khi đổi một quyết định, sửa bảng này trong cùng commit với phần mã liên quan.
+Trong bước 2 không ai sửa file này, kể cả tick tiến độ ở mục 8. Vỹ ghi K đã chốt vào `docs/analysis/`, đến bước 3 mới cập nhật lại bảng.
 
 ## 3. Mô hình
 
@@ -108,6 +108,7 @@ frontend/
     api/                       Nơi duy nhất gọi HTTP
 ml/                            Chỉ tính toán, không biết database
   feature_schema.py            Thứ tự sáu đặc trưng, đã khóa
+  contract.py                  Kiểm tra gói đúng khớp nối, đã khóa
   dataset.py                   Đọc và kiểm tra CSV
   train.py  profiling.py  inference.py
   artifacts/<version>/         model.joblib và metadata.json, không commit
@@ -214,7 +215,7 @@ Quy tắc:
 
 ### Nguyên tắc
 
-Mỗi file có đúng một chủ. Cần đổi file của người kia thì nhắn chủ của file, không tự sửa.
+Hai người làm độc lập từ đầu đến cuối và **chỉ merge ở bước 3**. Mỗi file có đúng một chủ, không ai sửa file của người kia.
 
 | | Nguyễn Tuấn Vỹ | Nguyễn Hoàng Trọng Phúc |
 |---|---|---|
@@ -224,7 +225,7 @@ Mỗi file có đúng một chủ. Cần đổi file của người kia thì nh�
 | Script | `import_customers.py`, `train_model.py` | `setup_db.py`, `activate_model.py` |
 | Tài liệu | `docs/ai-log-vy.md`, slide phần dữ liệu và mô hình, kịch bản demo | `docs/ai-log-phuc.md`, `README.md`, slide phần hệ thống |
 
-Các file đã khóa, chỉ đổi khi cả hai đồng ý: `ml/feature_schema.py`, `backend/app/models.py` và migration, `pyproject.toml`, `uv.lock`, file này.
+Các file đã khóa, không ai sửa trước bước 3: `ml/feature_schema.py`, `ml/contract.py`, `backend/app/models.py` và migration, `pyproject.toml`, `uv.lock`, file này.
 
 ### Khớp nối giữa hai phần
 
@@ -251,8 +252,14 @@ Hai phần chỉ gặp nhau ở hai chỗ. Giữ đúng hai chỗ này thì khi 
 - `assign(package, X)` trả mã cụm và khoảng cách tới tâm
 - `project(package, X)` trả tọa độ PC1, PC2
 - `summarize(X, segment_ids, k)` trả thống kê từng cụm
+- `explain(package, x)` là phần mở rộng, không bắt buộc
 
-Trong lúc làm riêng, Phúc kiểm thử bằng hàm và gói giả trong `backend/tests/`. Vỹ không cần chạy backend hay frontend.
+**Tự kiểm tra, không cần người kia.** Cả hai dùng chung một bộ kiểm tra trong `ml/contract.py`:
+
+- Vỹ chạy trên gói thật: `uv run python -m ml.contract ml/artifacts/wholesale-v1`
+- Phúc chạy trên gói giả ở `backend/tests/fake_model.py`, đã có sẵn trong `uv run pytest`
+
+Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi ghép. Vỹ không cần chạy backend hay frontend, Phúc không cần mô hình thật. Số liệu từ gói giả không được đưa vào báo cáo.
 
 ### Các bước
 
@@ -261,9 +268,10 @@ Trong lúc làm riêng, Phúc kiểm thử bằng hàm và gói giả trong `bac
 - [x] Khung thư mục, thư viện, cấu hình
 - [x] Bảng SQLAlchemy, migration và lệnh thiết lập database
 - [x] Chữ ký hàm khớp nối
-- [ ] Gộp vào `main`, hai người tạo nhánh riêng từ đó
+- [x] Bộ kiểm tra khớp nối và gói giả
+- [x] Hai nhánh `feature/ml` và `feature/app` cùng xuất phát từ khung này
 
-**Bước 2. Làm song song, không ai chờ ai**
+**Bước 2. Làm song song, độc lập hoàn toàn**
 
 *Vỹ, trên `feature/ml`:*
 
@@ -271,38 +279,40 @@ Trong lúc làm riêng, Phúc kiểm thử bằng hàm và gói giả trong `bac
 - [ ] EDA: phân bố, tương quan, ngoại lệ
 - [ ] Bảng K từ 2 đến 8, có và không có `log1p`, kèm độ ổn định
 - [ ] `train.py`, `profiling.py`, `inference.py` và `train_model.py`
-- [ ] Hồ sơ cụm, tên cụm, chốt quyết định 1 và 2
-- [ ] Xong khi: gói tải lại cho đúng nhãn cũ của 440 khách và có đủ các khóa ở bảng trên
+- [ ] Hồ sơ cụm, tên cụm, tự chốt quyết định 1 và 2
+- [ ] Mở rộng, nếu còn thời gian: hàm `explain`
+- [ ] Slide phần dữ liệu và mô hình, nhật ký AI
+- [ ] Xong khi: bộ kiểm tra khớp nối báo đạt, và gói tải lại cho đúng nhãn cũ của 440 khách
 
 *Phúc, trên `feature/app`:*
 
 - [ ] Các endpoint ở mục 6, gán cụm, idempotency, `activate_model.py`
 - [ ] Bảy màn hình ở mục 7
+- [ ] Mở rộng, nếu còn thời gian: ba ý tưởng ở dưới
+- [ ] README, slide phần hệ thống, nhật ký AI
 - [ ] Xong khi: các ca API ở [tài liệu 03, mục 9](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md#9-kiểm-thử-và-kế-hoạch-đến-cuối-kỳ) đạt với gói giả, và giao diện đi trọn từ form đến lịch sử
 
-**Bước 3. Ghép** (cả hai)
+**Bước 3. Merge, kiểm thử và tinh chỉnh** (cả hai, bước cuối cùng)
 
 - [ ] Gộp `feature/ml` rồi `feature/app` vào `main`
 - [ ] Chạy lần lượt nhập dữ liệu, huấn luyện, kích hoạt, mở ứng dụng
 - [ ] Nhãn do API trả về khớp nhãn lúc huấn luyện cho cả 440 khách
 - [ ] Tổng số khách và số liệu từng cụm khớp giữa báo cáo của Vỹ và mọi màn hình
 - [ ] Ghi lỗi vào một danh sách, chủ của file nào sửa file đó
+- [ ] Ghép slide, tập demo, mỗi người trình bày lại được phần của người kia
+- [ ] Xong khi: cài được từ đầu trên máy khác chỉ bằng README
 
-Nên thử ghép sớm một lần: khi Vỹ có gói chạy được đầu tiên, dù chưa chốt K, gửi thư mục gói và nhánh cho Phúc chạy thử. Việc này không ai phải sửa file của ai, và phát hiện sai định dạng sớm thay vì sát hạn nộp.
+Chừa thời gian cho bước này trước hạn nộp. Bộ kiểm tra khớp nối bắt được sai định dạng, nhưng không bắt được lỗi như số liệu đúng kiểu mà sai giá trị.
 
-**Bước 4. Phần mở rộng** (Vỹ làm phép tính trong `ml/`, Phúc làm API và giao diện)
+### Phần mở rộng
 
-Chỉ bắt đầu khi bước 3 đã xong. Làm theo thứ tự, thiếu thời gian thì dừng ở ý nào cũng được.
+Chỉ làm khi phần bắt buộc của mình đã xong. Người này không làm thì phần của người kia vẫn chạy.
 
-- [ ] **Giải thích lý do gán cụm.** Lấy bình phương khoảng cách tới tâm gần thứ hai trừ bình phương khoảng cách tới tâm gần nhất, rồi tách theo sáu nhóm hàng. Nhóm hàng có giá trị lớn nhất là lý do chính. Hiển thị ở màn hình Chi tiết khách.
-- [ ] **Thử thay đổi chi tiêu.** Người dùng đổi sáu khoản chi và xem cụm dự kiến, qua `POST /cluster/preview`. Không ghi gì vào database.
-- [ ] **Đánh dấu khách ở ranh giới.** So khoảng cách tới hai tâm gần nhất, gần bằng nhau thì ghi "chưa rõ nhóm". Vỹ chọn ngưỡng dựa trên số liệu. Khi chạy thử K = 3, có 22/440 khách có Silhouette âm.
-- [ ] Xong khi: tổng phần đóng góp của sáu nhóm hàng khớp hiệu bình phương khoảng cách, và gọi thử không làm thay đổi database
+- **Giải thích lý do gán cụm.** Vỹ viết `explain`: lấy bình phương khoảng cách tới tâm gần thứ hai trừ bình phương khoảng cách tới tâm gần nhất, rồi tách theo sáu nhóm hàng. Phúc hiển thị ở Chi tiết khách, và ẩn phần này nếu `explain` chưa có.
+- **Thử thay đổi chi tiêu.** Phúc làm `POST /cluster/preview` từ `assign` và `project`, không ghi database.
+- **Đánh dấu khách ở ranh giới.** Vỹ có thể thêm khóa `borderline_ratio` vào `metadata.json`. Phúc ghi "chưa rõ nhóm" khi tỷ số giữa khoảng cách tới tâm gần nhất và gần thứ hai vượt số này, và bỏ qua nếu không có khóa hoặc chưa có `explain`.
 
-**Bước 5. Hoàn thiện** (cả hai)
-
-- [ ] README, slide, nhật ký AI, kịch bản demo
-- [ ] Xong khi: người còn lại cài được từ đầu trên máy khác chỉ bằng README
+### Lưu ý
 
 Vỹ được thử nghiệm trên CSV, nhưng lần huấn luyện chính thức phải đọc từ PostgreSQL qua SQLAlchemy.
 
@@ -319,7 +329,7 @@ Khi thiếu thời gian, cắt theo thứ tự: phần mở rộng, xuất CSV, 
 
 **Hợp đồng chung**
 
-- Khớp nối và danh sách file đã khóa nằm ở mục 8. Cả hai đồng ý mới được đổi, rồi cập nhật file này trong cùng commit.
+- Khớp nối và danh sách file đã khóa nằm ở mục 8. Chỉ đổi ở bước 3, rồi cập nhật file này trong cùng commit.
 
 **Kiểm thử**
 
@@ -345,7 +355,7 @@ Khi thiếu thời gian, cắt theo thứ tự: phần mở rộng, xuất CSV, 
 | Huấn luyện chỉ gán nhãn cho lô nguồn | Kích hoạt sẽ gán lại toàn bộ khách |
 | 7 endpoint | 11 endpoint |
 | 5 màn hình | 7 màn hình, thêm Chi tiết khách và Mô hình |
-| Hai người cùng bàn giao qua lại nhiều lần | Hai phần độc lập, gặp nhau qua gói mô hình và ba hàm |
+| Hai người cùng bàn giao qua lại nhiều lần | Hai phần độc lập, gặp nhau qua gói mô hình và các hàm trong `ml/` |
 | Chưa có lệnh chạy chung và khóa phiên bản | `main.py`, `uv.lock`, `.python-version` |
 
 Khi thuyết trình cuối kỳ, nên trình bày thay đổi đầu tiên như một phát hiện: nhóm thử theo kế hoạch, thấy cụm chỉ có 2 khách, tìm ra nguyên nhân và sửa.
@@ -355,10 +365,10 @@ Khi thuyết trình cuối kỳ, nên trình bày thay đổi đầu tiên như 
 | Rủi ro | Cách xử lý |
 |---|---|
 | Lần chạy chính thức khác lần chạy thử | Dùng số chính thức, cập nhật mục 2 và 3 |
-| Ghép ở cuối mới lộ lỗi | Khóa khớp nối từ đầu, thử ghép sớm một lần khi có gói đầu tiên |
-| Không đủ thời gian cho phần mở rộng | Bỏ bước 4, bản lõi vẫn đáp ứng đề tài |
+| Ghép ở cuối mới lộ lỗi | Khóa khớp nối từ đầu, mỗi người tự chạy bộ kiểm tra, chừa thời gian cho bước 3 |
+| Không đủ thời gian cho phần mở rộng | Bỏ phần mở rộng, bản lõi vẫn đáp ứng đề tài |
 | Lỗi khi demo | Chuẩn bị sẵn database đã nhập, phiên bản đã kích hoạt và video dự phòng |
-| Một người không nắm phần người kia | Sau mỗi bước, người này trình bày lại phần của người kia |
+| Một người không nắm phần người kia | Ở bước 3, người này trình bày lại phần của người kia |
 
 Cần xác nhận với giảng viên:
 

@@ -15,3 +15,13 @@ def assign(package: dict, X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def project(package: dict, X: np.ndarray) -> np.ndarray:
     """Trả về tọa độ PC1, PC2 để vẽ, kích thước n x 2."""
     raise NotImplementedError("Vỹ triển khai")
+
+
+def explain(package: dict, x: np.ndarray) -> dict:
+    """Phần mở rộng, không bắt buộc. Giải thích vì sao một khách (vector dài 6) thuộc cụm của mình.
+
+    Trả về second_segment_id, second_distance và contributions (dict sáu khóa theo FEATURES).
+    Mỗi giá trị contributions là phần đóng góp của nhóm hàng đó vào hiệu
+    second_distance**2 - distance**2, nên tổng của chúng bằng đúng hiệu này.
+    """
+    raise NotImplementedError("Phần mở rộng")
