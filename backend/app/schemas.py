@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ml.feature_schema import MAX_SPEND
+
 
 class HealthResponse(BaseModel):
     status: str
@@ -54,6 +56,32 @@ class CustomerQuery(CustomerFilter, PageQuery):
     pass
 
 
+# --- Nội dung yêu cầu ghi ---
+
+# strict: từ chối "100", 100.5 và true thay vì âm thầm đổi thành số nguyên.
+SpendInput = Annotated[int, Field(strict=True, ge=0, le=MAX_SPEND)]
+
+
+class CustomerCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fresh: SpendInput
+    milk: SpendInput
+    grocery: SpendInput
+    frozen: SpendInput
+    detergents_paper: SpendInput
+    delicassen: SpendInput
+    channel: Annotated[int, Field(strict=True, ge=1, le=2)] | None = None
+    region: Annotated[int, Field(strict=True, ge=1, le=3)] | None = None
+    assign_segment: bool = Field(False, strict=True, description="Gán cụm ngay khi tạo")
+
+
+class ClusterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    customer_id: int = Field(strict=True, ge=1, le=2**63 - 1)
+
+
 # --- Phản hồi ---
 
 
@@ -77,6 +105,20 @@ class Assignment(Response):
     segment_name: str | None
     model_version: str
     assigned_at: datetime
+
+
+class NewAssignment(Assignment):
+    distance_to_center: float
+    is_unusual: bool
+
+
+class CustomerCreated(Response):
+    customer_id: int
+    assignment: NewAssignment | None
+
+
+class ClusterResult(NewAssignment):
+    customer_id: int
 
 
 class Customer(Response):

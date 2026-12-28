@@ -8,12 +8,19 @@ import numpy as np
 from fastapi import APIRouter, Path, Query, Response
 from sqlalchemy import Row
 
-from backend.app.api.common import SessionDep, assignment_fields, error_responses
+from backend.app.api.common import (
+    IdempotencyKey,
+    SessionDep,
+    assignment_fields,
+    error_responses,
+)
 from backend.app.errors import ApiError
 from backend.app.models import ModelVersion
 from backend.app.schemas import (
     Assignment,
     Customer,
+    CustomerCreate,
+    CustomerCreated,
     CustomerDetail,
     CustomerFilter,
     CustomerPage,
@@ -23,7 +30,7 @@ from backend.app.schemas import (
 )
 from backend.app.services import analytics
 from backend.app.services import customers as customer_service
-from backend.app.services.assignments import list_history
+from backend.app.services.assignments import create_customer, list_history
 from backend.app.services.model_registry import find_version, segment_name
 from ml.feature_schema import FEATURES
 
@@ -84,6 +91,14 @@ def list_customers(session: SessionDep, query: Annotated[CustomerQuery, Query()]
         page_size=query.page_size,
         model_version=name,
     )
+
+
+@router.post("", status_code=201, responses=error_responses(409, 422, 503))
+def post_customer(
+    session: SessionDep, key: IdempotencyKey, data: CustomerCreate
+) -> CustomerCreated:
+    """Tạo hồ sơ. Với `assign_segment=true`, hồ sơ và lượt gán cùng được lưu hoặc cùng bị hủy."""
+    return CustomerCreated.model_validate(create_customer(session, key, data))
 
 
 # Phải khai báo trước /{customer_id}, nếu không "export" bị hiểu là mã khách.

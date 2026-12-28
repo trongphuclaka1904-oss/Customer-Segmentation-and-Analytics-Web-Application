@@ -6,7 +6,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, make_url
+from sqlalchemy import Engine, make_url, text
 from sqlalchemy.orm import Session
 
 from backend.app.config import ROOT_DIR, get_settings
@@ -66,3 +66,23 @@ def factory(session: Session, tmp_path, monkeypatch) -> Factory:
     monkeypatch.setattr(get_settings(), "model_dir", tmp_path)
     fake_model.install(monkeypatch)
     return Factory(session, tmp_path)
+
+
+@pytest.fixture
+def live(engine: Engine, tmp_path, monkeypatch) -> Iterator[Factory]:
+    """Mỗi yêu cầu dùng một kết nối riêng và commit thật, để kiểm tra yêu cầu đồng thời."""
+
+    def new_session():
+        with Session(engine) as session:
+            yield session
+
+    monkeypatch.setattr(get_settings(), "model_dir", tmp_path)
+    fake_model.install(monkeypatch)
+    app.dependency_overrides[get_session] = new_session
+    with Session(engine) as session:
+        yield Factory(session, tmp_path)
+    app.dependency_overrides.clear()
+    with engine.begin() as connection:
+        connection.execute(
+            text("TRUNCATE customers, model_versions, customer_segments, api_operations CASCADE")
+        )

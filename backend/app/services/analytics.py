@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.models import Customer, ModelVersion
-from backend.app.services.assignments import latest_assignments
+from backend.app.services.assignments import latest_assignments, predict
 from backend.app.services.model_registry import load_package
 from ml import inference, profiling
 from ml.feature_schema import FEATURES
@@ -25,10 +25,6 @@ class AssignedCustomers:
         return len(self.customer_ids)
 
 
-def to_matrix(rows: list) -> np.ndarray:
-    return np.array(rows, dtype="float64").reshape(-1, len(FEATURES))
-
-
 def load_assigned(session: Session, version: ModelVersion) -> AssignedCustomers:
     latest = latest_assignments(version.version)
     rows = session.execute(
@@ -39,7 +35,7 @@ def load_assigned(session: Session, version: ModelVersion) -> AssignedCustomers:
     return AssignedCustomers(
         customer_ids=[row[0] for row in rows],
         segment_ids=np.array([row[1] for row in rows], dtype="int64"),
-        X=to_matrix([row[2:] for row in rows]),
+        X=np.array([row[2:] for row in rows], dtype="float64").reshape(-1, len(FEATURES)),
     )
 
 
@@ -65,5 +61,5 @@ def project_customers(assigned: AssignedCustomers, version: ModelVersion) -> np.
 
 
 def distance_to_center(version: ModelVersion, spend: list[int]) -> float:
-    _, distances = inference.assign(load_package(version), to_matrix([spend]))
+    _, distances = predict(version, np.array([spend], dtype="float64"))
     return float(distances[0])

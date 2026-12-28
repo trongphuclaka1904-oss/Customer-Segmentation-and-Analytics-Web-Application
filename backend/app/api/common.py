@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Header
 from sqlalchemy.orm import Session
 
 from backend.app.db import get_session
@@ -11,6 +11,17 @@ from backend.app.schemas import Assignment, ErrorResponse
 from backend.app.services.model_registry import segment_name
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+IdempotencyKey = Annotated[
+    str,
+    Header(
+        alias="Idempotency-Key",
+        max_length=200,
+        pattern=r"^[A-Za-z0-9._-]+$",
+        description="Tạo mới cho mỗi thao tác, giữ nguyên khi gửi lại sau lỗi mạng",
+    ),
+]
 
 
 def error_responses(*statuses: int) -> dict:

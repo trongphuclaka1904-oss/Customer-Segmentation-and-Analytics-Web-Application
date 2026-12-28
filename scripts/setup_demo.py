@@ -4,23 +4,23 @@ Dùng cùng máy chủ với DATABASE_URL nhưng là một database riêng, tên
 Mỗi lần chạy sẽ xóa và tạo lại dữ liệu demo. Database chính không bị đụng tới.
 """
 
-import json
 import shutil
 import sys
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import numpy as np
 import psycopg
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import URL, delete, make_url
+from sqlalchemy import URL, make_url, text, update
 from sqlalchemy.orm import Session
 
 from backend.app.config import ROOT_DIR, get_settings
 from backend.app.db import build_engine
-from backend.app.models import ApiOperation, Customer, CustomerSegment, ModelVersion
-from backend.tests import fake_model
+from backend.app.models import Customer, CustomerSegment, ModelVersion
+from backend.app.services.activation import activate
+from backend.app.services.assignments import assign_customer
+from backend.demo import fake_model  # Nhập backend.demo cũng thay các hàm ML bằng bản giả.
 from ml.feature_schema import FEATURES
 from scripts.setup_db import create_database
 
@@ -65,49 +65,38 @@ def make_customers() -> list[Customer]:
     ]
 
 
-def register(session: Session, folder: Path, created_at: datetime, is_active: bool) -> None:
-    metadata = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
-    session.add(
-        ModelVersion(
-            version=metadata["version"],
-            k=metadata["k"],
-            artifact_key=folder.name,
-            model_metadata=metadata,
-            created_at=created_at,
-            is_active=is_active,
-        )
-    )
-    session.flush()
-
-
-def assign_all(session: Session, customers: list[Customer], version: str, at: datetime) -> None:
-    X = np.array([[getattr(row, name) for name in FEATURES] for row in customers], dtype="float64")
-    segment_ids, _ = fake_model.assign(None, X)
-    session.add_all(
-        CustomerSegment(customer_id=row.id, model_version=version, segment_id=label, assigned_at=at)
-        for row, label in zip(customers, segment_ids.tolist(), strict=True)
-    )
+def activate_demo_version(session: Session, version: str, days_ago: int) -> None:
+    """Kích hoạt như thật, rồi lùi thời gian để lịch sử có nhiều mốc khác nhau."""
+    activate(session, fake_model.write_package(DEMO_MODEL_DIR, version))
+    moment = datetime.now(UTC).replace(microsecond=0) - timedelta(days=days_ago)
+    segments = update(CustomerSegment).where(CustomerSegment.model_version == version)
+    session.execute(segments.values(assigned_at=moment))
+    versions = update(ModelVersion).where(ModelVersion.version == version)
+    session.execute(versions.values(created_at=moment))
+    session.commit()
 
 
 def seed(url: URL) -> int:
     shutil.rmtree(DEMO_MODEL_DIR, ignore_errors=True)
     DEMO_MODEL_DIR.mkdir(parents=True)
-    now = datetime.now(UTC).replace(microsecond=0)
+    get_settings().model_dir = DEMO_MODEL_DIR
     engine = build_engine(url)
-    with Session(engine) as session, session.begin():
-        for table in (CustomerSegment, ApiOperation, ModelVersion, Customer):
-            session.execute(delete(table))
+    with Session(engine) as session:
+        session.execute(
+            text(
+                "TRUNCATE customers, model_versions, customer_segments, api_operations"
+                " RESTART IDENTITY CASCADE"
+            )
+        )
         customers = make_customers()
-        session.add_all(customers)
-        session.flush()
-        assigned = customers[:-5]  # Chừa vài khách "chưa gán".
-        for version, days, is_active in (("demo-v1", 30, False), ("demo-v2", 2, True)):
-            at = now - timedelta(days=days)
-            folder = fake_model.write_package(DEMO_MODEL_DIR, version)
-            register(session, folder, at, is_active)
-            assign_all(session, assigned, version, at)
-        # Vài khách được gán lại để lịch sử có nhiều lượt cho cùng một khách.
-        assign_all(session, customers[:3], "demo-v2", now - timedelta(hours=1))
+        session.add_all(customers[:-5])
+        session.commit()
+        activate_demo_version(session, "demo-v1", days_ago=30)
+        activate_demo_version(session, "demo-v2", days_ago=2)
+        session.add_all(customers[-5:])  # Thêm sau khi kích hoạt nên các khách này "chưa gán".
+        session.commit()
+        for number in (1, 2, 3):  # Gán lại để có khách nhiều lượt trong cùng phiên bản.
+            assign_customer(session, f"demo-{number}", number)
     engine.dispose()
     return len(customers)
 

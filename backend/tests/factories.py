@@ -1,4 +1,7 @@
-"""Tạo dữ liệu mẫu cho kiểm thử."""
+"""Tạo dữ liệu mẫu cho kiểm thử.
+
+Lệnh commit ở đây chỉ kết thúc savepoint; fixture `session` vẫn hoàn tác mọi thứ sau mỗi ca.
+"""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -22,7 +25,7 @@ class Factory:
         """Mặc định cả sáu khoản chi bằng nhau, tổng chi là spend x 6."""
         row = Customer(**(dict.fromkeys(FEATURES, spend) | overrides))
         self.session.add(row)
-        self.session.flush()
+        self.session.commit()
         return row
 
     def version(self, name: str = "v1", *, active: bool = False, **metadata) -> ModelVersion:
@@ -32,7 +35,7 @@ class Factory:
             version=name, k=3, artifact_key=name, model_metadata=content, is_active=active
         )
         self.session.add(row)
-        self.session.flush()
+        self.session.commit()
         return row
 
     def assign(
@@ -45,5 +48,5 @@ class Factory:
             assigned_at=START + timedelta(minutes=minutes),
         )
         self.session.add(row)
-        self.session.flush()
+        self.session.commit()
         return row

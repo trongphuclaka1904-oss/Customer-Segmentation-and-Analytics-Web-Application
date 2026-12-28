@@ -37,11 +37,16 @@ MESSAGES = {
     "literal_error": "Chỉ nhận một trong các giá trị: {expected}.",
     "string_pattern_mismatch": "Chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang và gạch dưới.",
     "extra_forbidden": "Tham số không được hỗ trợ.",
+    "bool_type": "Phải là true hoặc false.",
+    "string_too_long": "Không được dài quá {max_length} ký tự.",
+    "json_invalid": "Nội dung không phải JSON hợp lệ.",
 }
 
 
 def _describe(error: dict) -> tuple[str, str]:
     # Phần tử đầu của loc là nơi chứa tham số (query, path, body), không phải tên trường.
+    if error["type"] == "json_invalid":
+        return "body", MESSAGES["json_invalid"]
     name = ".".join(str(part) for part in error["loc"][1:]) or str(error["loc"][0])
     message = MESSAGES.get(error["type"], "Giá trị không hợp lệ.")
     return name, message.format_map(error.get("ctx", {}))
