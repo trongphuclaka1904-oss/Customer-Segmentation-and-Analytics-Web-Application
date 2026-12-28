@@ -1,7 +1,7 @@
 # Hướng dẫn dự án: Customer Segmentation and Analytics
 
 **Topic 7 · Nguyễn Tuấn Vỹ · Nguyễn Hoàng Trọng Phúc**
-Cập nhật: 2026-12-28 · Trạng thái: xong mã của bước 1
+Cập nhật: 2026-12-28 · Trạng thái: xong bước 1, hai người làm song song
 
 Đây là nơi bắt đầu khi làm việc với dự án. File ghi định hướng, cấu trúc, quy tắc và thứ tự triển khai cho giai đoạn cuối kỳ.
 
@@ -269,7 +269,7 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 - [x] Bảng SQLAlchemy, migration và lệnh thiết lập database
 - [x] Chữ ký hàm khớp nối
 - [x] Bộ kiểm tra khớp nối và gói giả
-- [ ] Đưa khung này vào `main` để Vỹ có sẵn `ml/` và bộ kiểm tra
+- [x] Đưa khung này vào `main` để Vỹ có sẵn `ml/` và bộ kiểm tra
 
 **Bước 2. Làm song song, độc lập hoàn toàn**
 
