@@ -1,0 +1,350 @@
+# Hướng dẫn dự án: Customer Segmentation and Analytics
+
+**Topic 7 · Nguyễn Tuấn Vỹ · Nguyễn Hoàng Trọng Phúc**
+Cập nhật: 2026-12-28 · Trạng thái: đã xong thiết kế giữa kỳ, chưa có mã nguồn
+
+Đây là nơi bắt đầu khi làm việc với dự án. File ghi định hướng, cấu trúc, quy tắc và thứ tự triển khai cho giai đoạn cuối kỳ.
+
+**Khi tài liệu mâu thuẫn, làm theo file này.** Tài liệu [02](Midterm-Submission/02-Implementation-Pipeline-Topic-7.md) và [03](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md) là bản đã nộp giữa kỳ, giữ nguyên và vẫn dùng để tra chi tiết. Các điểm đã thay đổi so với hai bản đó nằm ở [mục 10](#10-thay-đổi-so-với-bản-giữa-kỳ).
+
+## 1. Sản phẩm
+
+Công cụ giúp nhân viên và quản lý kinh doanh bán sỉ biết **có những nhóm khách nào, ai thuộc nhóm nào và vì sao**.
+
+Luồng chính: Tổng quan → chọn cụm → danh sách khách của cụm → chi tiết khách → xuất CSV.
+
+**Bắt buộc theo đề tài:** FastAPI, PostgreSQL, SQLAlchemy, mô hình do nhóm tự huấn luyện. React là lựa chọn của nhóm.
+
+**Ngoài phạm vi:**
+
+- Dự báo doanh thu, gợi ý sản phẩm, chatbot. Dữ liệu không có thời gian hay lợi nhuận để hỗ trợ.
+- Đăng nhập và phân quyền. Vì vậy ứng dụng chỉ chạy ở máy cá nhân (`127.0.0.1`), không mở ra Internet.
+- Sửa khoản chi của khách đã lưu. Nếu sửa được, các lượt gán cũ sẽ không còn khớp với dữ liệu đã tạo ra chúng.
+
+## 2. Các quyết định chính
+
+| # | Quyết định | Lý do | Trạng thái |
+|---|---|---|---|
+| 1 | Tiền xử lý bằng `log1p` rồi `StandardScaler` | Chi tiêu lệch mạnh, chỉ chuẩn hóa thì vài khách rất lớn chi phối các cụm | Đề xuất, cả hai xác nhận ở bước 2 |
+| 2 | K = 3 | Cân bằng giữa độ ổn định và thông tin thu được | Đề xuất, chốt sau lần chạy chính thức |
+| 3 | `ml/` không truy cập database | Tránh `ml` và `backend` phụ thuộc vòng vào nhau | Áp dụng |
+| 4 | Kích hoạt phiên bản mới thì gán lại toàn bộ khách | Khách nhập từ form không bị mất nhãn | Áp dụng |
+| 5 | Giữ React, Alembic, `api/` và `services/` | Đã thống nhất ở giữa kỳ, phù hợp quy mô | Áp dụng |
+| 6 | Vỹ làm thêm hai màn hình Phân tích cụm và Mô hình | Cân lại khối lượng, người làm mô hình trình bày kết quả của mình | Đề xuất, chờ Vỹ xác nhận |
+
+Khi đổi một quyết định, sửa bảng này trong cùng commit với phần mã liên quan.
+
+## 3. Mô hình
+
+### Kết quả chạy thử
+
+Đây là số chạy thử trên tệp UCI để chọn hướng, **chưa phải kết quả chính thức**. Số đưa vào slide phải lấy từ `scripts/train_model.py`.
+
+| Tiền xử lý | K | Silhouette | Số khách mỗi cụm | Độ ổn định (ARI) |
+|---|---:|---:|---|---:|
+| Chỉ `StandardScaler` | 2 | 0,614 | 404 / 36 | 0,65 |
+| Chỉ `StandardScaler` | 3 | 0,548 | 393 / 45 / 2 | 0,53 |
+| `log1p` + `StandardScaler` | 2 | 0,290 | 252 / 188 | 0,91 |
+| **`log1p` + `StandardScaler`** | **3** | 0,258 | 212 / 145 / 83 | 0,79 |
+| `log1p` + `StandardScaler` | 4 | 0,188 | 132 / 129 / 118 / 61 | 0,65 |
+
+ARI là mức trùng khớp trung bình qua 100 lần lấy mẫu lại, 1 là trùng hoàn toàn. Không so Silhouette giữa hai cách tiền xử lý, vì khoảng cách được đo trên hai thang khác nhau.
+
+### Ba cụm dự kiến
+
+| Mã | Tên tạm | Số khách | Tỷ trọng chi tiêu | Tổng chi trung vị |
+|---:|---|---:|---:|---:|
+| 0 | Chi lớn, đa ngành hàng | 145 | 52,8% | 46.100 |
+| 1 | Tạp hóa, sữa, tẩy rửa | 83 | 16,6% | 27.251 |
+| 2 | Thiên đồ tươi và đông lạnh | 212 | 30,6% | 18.498 |
+
+### Hạn chế phải nêu khi trình bày
+
+- K = 3 kém ổn định hơn K = 2. Ở 10% lần lấy mẫu tệ nhất, ARI chỉ từ 0,36 trở xuống.
+- Kết quả đổi đáng kể khi thay `log1p` bằng `log(x + 100)`.
+- K = 2 ổn định nhất nhưng gần với cách chia theo `Channel` có sẵn.
+- Dữ liệu chỉ có 440 khách của một nguồn, nên không suy rộng ra thị trường.
+
+### Quy tắc cho mô hình
+
+1. Thứ tự đặc trưng luôn là `fresh, milk, grocery, frozen, detergents_paper, delicassen`, khai báo **một lần** trong `ml/feature_schema.py`.
+2. Một gói joblib chứa đủ `Pipeline(log1p → StandardScaler)`, K-Means và PCA. Không viết lại bước log ở backend.
+3. Trước khi đóng gói, đánh số cụm theo tổng chi trung vị giảm dần. Mã cụm nhờ vậy không phụ thuộc thứ tự ngẫu nhiên của K-Means.
+4. Không `fit` trong request. Chỉ `transform` và `predict`.
+5. Backend đối chiếu mã băm và phiên bản thư viện trước khi tải gói. Không tải gói joblib từ nguồn ngoài, vì tệp joblib có thể chạy mã tùy ý.
+6. Đặt tên cụm sau khi đọc thống kê. Tên lưu trong `metadata` của phiên bản và không dùng từ như "VIP".
+7. Đánh dấu khách bất thường khi khoảng cách tới tâm vượt phân vị 99 của lô huấn luyện. Khách vẫn được gán cụm, kèm cảnh báo.
+
+## 4. Cấu trúc thư mục
+
+```text
+main.py                        Chạy backend và frontend ở máy cá nhân
+pyproject.toml  uv.lock  .python-version
+alembic.ini
+.env.example  .gitignore  .gitattributes
+README.md                      Cài đặt và chạy
+PROJECT_GUIDE.md               File này
+data/                          CSV UCI, ghi chú nguồn và giấy phép
+backend/
+  app/
+    main.py                    Tạo ứng dụng FastAPI
+    config.py                  Đọc biến môi trường
+    db.py                      Engine và session
+    models.py                  Bảng SQLAlchemy
+    schemas.py                 Hợp đồng Pydantic
+    api/                       Nhận request, gọi service, trả response
+      health.py  customers.py  cluster.py
+      segments.py  history.py  models.py
+    services/                  Toàn bộ nghiệp vụ và giao dịch
+      importer.py              Kiểm tra và nạp dữ liệu
+      assignments.py           Gán cụm
+      model_registry.py        Đăng ký, tải, kích hoạt phiên bản
+      analytics.py             Thống kê và tọa độ PCA
+      operations.py            Xử lý Idempotency-Key
+  migrations/                  Alembic
+  tests/
+frontend/
+  src/
+    pages/  components/  styles/
+    api/                       Nơi duy nhất gọi HTTP
+ml/                            Chỉ tính toán, không biết database
+  feature_schema.py  train.py  profiling.py  inference.py
+  artifacts/                   Gói mô hình, không commit
+scripts/                       Lệnh mỏng, gọi backend và ml
+  import_customers.py
+  train_model.py               Tạo phiên bản, chưa kích hoạt
+  activate_model.py            Đặt tên cụm, gán lại và kích hoạt
+docs/                          EDA, kiểm thử, nhật ký AI
+Midterm-Submission/  work/     Hồ sơ giữa kỳ
+```
+
+### Chiều phụ thuộc
+
+```text
+frontend ──HTTP──> backend ──> ml
+scripts ─────────> backend, ml
+```
+
+- `frontend/` chỉ gọi backend qua `src/api/`, không biết thông tin database.
+- `ml/` không import `backend/`. Nó nhận ma trận và trả kết quả.
+- `api/` không chứa nghiệp vụ. `scripts/` không viết lại logic đã có trong `services/`.
+- Mỗi file một trách nhiệm. Tách file khi nó làm hai việc, không tách chỉ vì số dòng.
+
+## 5. Cấu hình và lệnh chạy
+
+| Biến | Ý nghĩa |
+|---|---|
+| `DATABASE_URL` | Database chính |
+| `TEST_DATABASE_URL` | Database riêng cho kiểm thử |
+| `MODEL_DIR` | Nơi chứa gói mô hình |
+| `API_HOST`, `API_PORT` | Mặc định `127.0.0.1` và `8000` |
+| `CORS_ORIGINS` | Địa chỉ frontend được phép gọi API |
+| `VITE_API_BASE_URL` | Địa chỉ API cho frontend |
+
+`.env` không bao giờ được commit. Biến `VITE_` sẽ lộ ra trình duyệt nên không chứa bí mật.
+
+Trình tự chạy lần đầu, **sẽ dùng được sau khi hoàn thành các bước ở mục 8**:
+
+```powershell
+uv sync
+npm install --prefix frontend
+Copy-Item .env.example .env          # rồi điền mật khẩu database
+uv run alembic upgrade head
+uv run python -m scripts.import_customers
+uv run python -m scripts.train_model
+uv run python -m scripts.activate_model wholesale-v1
+uv run python main.py
+```
+
+- Dùng Python 3.12, phiên bản đã chạy thử được với scikit-learn.
+- `main.py` không tự migration, nhập dữ liệu hay huấn luyện.
+- Tệp CSV của UCI dùng ký tự xuống dòng CRLF. Phải có dòng `data/*.csv -text` trong `.gitattributes` **trước khi** commit CSV. Nếu không, Git có thể đổi ký tự này, mã băm sẽ khác giữa các máy và việc chống nhập trùng bị sai.
+- SHA-256 của CSV gốc: `c3d018c643565b85cee733c4a2ac76dd76e080e857cb23f0ccfcc2e15a6c17ef`
+
+## 6. Database và API
+
+Giữ bốn bảng `customers`, `model_versions`, `customer_segments`, `api_operations` cùng các ràng buộc ở [tài liệu 03, mục 3](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md#3-postgresql-quan-hệ-và-giao-dịch).
+
+| Endpoint | Ghi chú |
+|---|---|
+| `GET /health` | Dịch vụ có trả lời hay không |
+| `GET /ready` | **Mới.** 503 nếu database hoặc mô hình chưa sẵn sàng |
+| `GET /customers` | **Thêm** lọc `segment_id`, `channel`, `region` và sắp xếp |
+| `GET /customers/export` | **Mới.** CSV theo bộ lọc đang chọn |
+| `GET /customers/{id}` | **Mới.** Hồ sơ, so sánh với cụm, lịch sử gán |
+| `POST /customers` | **Thêm** khoảng cách tới tâm và cảnh báo bất thường |
+| `POST /cluster` | **Thêm** hai thông tin như trên |
+| `GET /segments/summary` | **Thêm** tỷ trọng chi tiêu của cụm |
+| `GET /segments/visualization` | Giữ nguyên |
+| `GET /cluster-history` | Giữ nguyên |
+| `GET /model-versions` | **Mới.** Danh sách phiên bản và bảng đánh giá K |
+
+Quy tắc:
+
+- Mọi lỗi dùng chung dạng `{"code": "...", "message": "...", "fields": {...}}` để giao diện chỉ cần một cách xử lý.
+- Hai API ghi bắt buộc có `Idempotency-Key`. Tạo hồ sơ và gán cụm nằm trong cùng giao dịch.
+- Kích hoạt phiên bản gồm gán lại mọi khách và đổi `is_active` trong **một** giao dịch. Lỗi ở đâu thì phiên bản cũ vẫn hoạt động.
+- Khoảng cách tới tâm được tính khi đọc từ gói mô hình, nên không cần thêm cột.
+- Chỉ đổi cấu trúc bảng bằng migration. Không sửa migration mà người kia đã chạy, hãy tạo migration mới.
+
+## 7. Giao diện
+
+| Màn hình | Câu hỏi cần trả lời | Phụ trách |
+|---|---|---|
+| Tổng quan | Có những nhóm nào, nhóm nào đóng góp nhiều chi tiêu? | Phúc |
+| Phân tích cụm | Các nhóm khác nhau ở nhóm hàng nào? | Vỹ |
+| Khách hàng | Ai thuộc nhóm này? | Phúc |
+| Chi tiết khách | Vì sao khách này thuộc nhóm này? | Phúc |
+| Thêm khách hàng | Khách mới thuộc nhóm nào, có gì bất thường? | Phúc |
+| Lịch sử | Khách được gán khi nào, bằng phiên bản nào? | Phúc |
+| Mô hình | Vì sao chọn K này? | Vỹ |
+
+- Màu cụm cố định trên mọi màn hình: cụm 0 `#0072B2`, cụm 1 `#D55E00`, cụm 2 `#009E73`. Luôn kèm tên cụm, không chỉ dựa vào màu.
+- Số liệu mặc định là trung vị, trung bình để ở phần chi tiết.
+- Bảng nhiệt thể hiện chênh lệch của từng cụm so với mặt bằng chung.
+- Biểu đồ PCA ghi phương sai trên từng trục. Khi chạy thử, hai trục giữ 44,1% và 27,2%.
+- Ghi "đơn vị tiền tệ của nguồn", không tự thêm VND hay USD.
+- Màn hình nào cũng có đủ trạng thái đang tải, rỗng, lỗi và thử lại.
+
+## 8. Phân công và thứ tự triển khai
+
+### Phân công
+
+| Mảng | Nguyễn Tuấn Vỹ | Nguyễn Hoàng Trọng Phúc |
+|---|---|---|
+| Nền móng | `importer.py`, `import_customers.py` | Khung dự án, bảng, migration |
+| Mô hình | EDA, thử K, huấn luyện, hồ sơ và tên cụm, toàn bộ `ml/`, `train_model.py` | `model_registry.py`, `activate_model.py` |
+| API | Đối chiếu số liệu thống kê và tọa độ PCA | Toàn bộ endpoint, giao dịch, idempotency |
+| Giao diện | Phân tích cụm, Mô hình | Khung giao diện, kiểu dùng chung và năm màn hình còn lại |
+| Phần mở rộng | Phép tính trong `ml/` | API và giao diện |
+| Kiểm thử | Nhập dữ liệu, `ml/`, hai màn hình của mình | Database, API, năm màn hình của mình |
+
+Hai chỗ phải chờ nhau:
+
+- Vỹ cần bảng `customers` để nhập dữ liệu. Trong lúc chờ, làm EDA và thử K trên CSV.
+- Phúc cần gói mô hình để làm phần gán cụm. Vỹ giao sớm một gói tạm đúng định dạng, gói chính thức thay vào sau.
+
+Phúc dựng khung dự án và gộp vào `main` trước, để hai người không cùng tạo khung rồi xung đột.
+
+### Các bước
+
+Mỗi bước chỉ xong khi đạt điều kiện ở cuối.
+
+**Bước 1. Nền móng** (Phúc làm khung và database, Vỹ làm nhập dữ liệu)
+
+- [ ] Khung thư mục, `pyproject.toml`, `.env.example`, `.gitignore`, `.gitattributes`
+- [ ] Bảng SQLAlchemy và migration đầu tiên
+- [ ] `importer.py` và `import_customers.py`
+- [ ] Xong khi: nhập hai lần liên tiếp vẫn đúng 440 khách
+
+**Bước 2. Dữ liệu và mô hình** (Vỹ)
+
+- [ ] EDA: phân bố, tương quan, ngoại lệ
+- [ ] Bảng K từ 2 đến 8, có và không có `log1p`, kèm độ ổn định
+- [ ] Gói tạm đúng định dạng, giao cho Phúc
+- [ ] Gói mô hình chính thức, hồ sơ cụm, tên cụm
+- [ ] Cả hai xác nhận quyết định 1 và 2
+- [ ] Xong khi: tải lại gói cho đúng nhãn đã lưu của cả 440 khách
+
+**Bước 3. API** (Phúc)
+
+- [ ] Các endpoint ở mục 6 và kiểm thử
+- [ ] Xong khi: các ca API ở [tài liệu 03, mục 9](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md#9-kiểm-thử-và-kế-hoạch-đến-cuối-kỳ) đều đạt
+
+**Bước 4. Giao diện** (cả hai)
+
+- [ ] Phúc: khung giao diện, kiểu dùng chung, năm màn hình
+- [ ] Vỹ: Phân tích cụm và Mô hình
+- [ ] Xong khi: một khách đi trọn từ form đến lịch sử, và tổng số khách khớp trên mọi màn hình
+
+**Bước 5. Phần mở rộng** (Vỹ làm phép tính, Phúc làm API và giao diện)
+
+Chỉ bắt đầu khi bước 4 đã xong. Làm theo thứ tự, thiếu thời gian thì dừng ở ý nào cũng được.
+
+- [ ] **Giải thích lý do gán cụm.** Lấy bình phương khoảng cách tới tâm gần thứ hai trừ bình phương khoảng cách tới tâm gần nhất, rồi tách theo sáu nhóm hàng. Nhóm hàng có giá trị lớn nhất là lý do chính. Hiển thị ở màn hình Chi tiết khách.
+- [ ] **Thử thay đổi chi tiêu.** Người dùng đổi sáu khoản chi và xem cụm dự kiến, qua `POST /cluster/preview`. Không ghi gì vào database.
+- [ ] **Đánh dấu khách ở ranh giới.** So khoảng cách tới hai tâm gần nhất, gần bằng nhau thì ghi "chưa rõ nhóm". Vỹ chọn ngưỡng dựa trên số liệu. Khi chạy thử K = 3, có 22/440 khách có Silhouette âm.
+- [ ] Xong khi: tổng phần đóng góp của sáu nhóm hàng khớp hiệu bình phương khoảng cách, và gọi thử không làm thay đổi database
+
+**Bước 6. Hoàn thiện** (cả hai)
+
+- [ ] README, slide, nhật ký AI, kịch bản demo
+- [ ] Xong khi: người còn lại cài được từ đầu trên máy khác chỉ bằng README
+
+Vỹ được thử nghiệm trên CSV, nhưng lần huấn luyện chính thức phải đọc từ PostgreSQL qua SQLAlchemy.
+
+Khi thiếu thời gian, cắt theo thứ tự: phần mở rộng, xuất CSV, màn hình Mô hình, bảng nhiệt. Không cắt kiểm thử, lịch sử hoặc rollback.
+
+## 9. Quy tắc làm việc
+
+**Git**
+
+- Mỗi việc một nhánh, ví dụ `feature/import-uci`. Người kia xem trước khi gộp vào `main`.
+- `main` luôn chạy được.
+- Commit nói rõ thay đổi, ví dụ `Thêm kiểm tra khoản chi âm khi nhập`. Tránh commit chỉ có dấu `.`.
+- Không commit `.env`, `ml/artifacts/`, `node_modules/`, `.venv/` hoặc các bản sao lưu slide.
+
+**Hợp đồng chung**
+
+- Thứ tự đặc trưng, dạng JSON và cấu trúc bảng là phần dùng chung. Báo người kia trước khi đổi, rồi cập nhật file này trong cùng commit.
+
+**Kiểm thử**
+
+- Chạy trên PostgreSQL thật với `TEST_DATABASE_URL`, không dùng SQLite. Dự án phụ thuộc `JSONB` và chỉ mục có điều kiện của PostgreSQL.
+- Ưu tiên theo thứ tự: rollback, idempotency, đổi phiên bản, nhập trùng, dữ liệu sai.
+- Sửa lỗi nào thì thêm kiểm thử cho lỗi đó.
+
+**Số liệu và AI**
+
+- Chỉ công bố số do script của nhóm tạo ra, kèm `model_version`.
+- Ghi prompt quan trọng vào `docs/ai-prompt-log.md`: đã hỏi gì, dùng phần nào, kiểm tra ra sao.
+- Người phụ trách phải giải thích được mọi đoạn mã AI viết trong phần của mình.
+- Khi giao việc cho AI, đưa file này trước và yêu cầu làm từng bước ở mục 8.
+
+**Một việc được coi là xong khi** mã chạy được, kiểm thử đạt, không vi phạm chiều phụ thuộc và tài liệu liên quan đã cập nhật.
+
+## 10. Thay đổi so với bản giữa kỳ
+
+| Bản giữa kỳ | Hiện tại |
+|---|---|
+| Chỉ dùng `StandardScaler` | Thêm `log1p` trước khi chuẩn hóa |
+| `ml/train.py` truy vấn qua ORM | `scripts/train_model.py` đọc database rồi gọi `ml/` |
+| Huấn luyện chỉ gán nhãn cho lô nguồn | Kích hoạt sẽ gán lại toàn bộ khách |
+| 7 endpoint | 11 endpoint |
+| 5 màn hình | 7 màn hình, thêm Chi tiết khách và Mô hình |
+| Phúc làm toàn bộ giao diện | Vỹ làm hai màn hình, Phúc làm năm màn hình |
+| Chưa có lệnh chạy chung và khóa phiên bản | `main.py`, `uv.lock`, `.python-version` |
+
+Khi thuyết trình cuối kỳ, nên trình bày thay đổi đầu tiên như một phát hiện: nhóm thử theo kế hoạch, thấy cụm chỉ có 2 khách, tìm ra nguyên nhân và sửa.
+
+## 11. Rủi ro và điểm chưa rõ
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| Lần chạy chính thức khác lần chạy thử | Dùng số chính thức, cập nhật mục 2 và 3 |
+| Phần API phải chờ mô hình | Vỹ giao sớm một gói tạm đúng định dạng, Phúc tích hợp trước |
+| Không đủ thời gian cho phần mở rộng | Bỏ bước 5, bản lõi vẫn đáp ứng đề tài |
+| Lỗi khi demo | Chuẩn bị sẵn database đã nhập, phiên bản đã kích hoạt và video dự phòng |
+| Một người không nắm phần người kia | Sau mỗi bước, người này trình bày lại phần của người kia |
+
+Cần xác nhận với giảng viên:
+
+- [ ] Đề bài gốc và thang điểm. Repo hiện chỉ có bản phân tích của nhóm.
+- [ ] Hạn nộp và hình thức demo
+- [ ] Có yêu cầu triển khai lên máy chủ hoặc đăng nhập không
+
+### Hướng phát triển sau môn học
+
+Chỉ trình bày ở slide cuối, vì cần dữ liệu mà dự án chưa có:
+
+- Theo dõi khách chuyển nhóm qua thời gian: cần dữ liệu nhiều kỳ.
+- Phân tích RFM (độ gần đây, tần suất, giá trị mua): cần dữ liệu từng giao dịch.
+- Doanh nghiệp tự tải dữ liệu lên: cần đăng nhập và tách dữ liệu từng đơn vị.
+
+## 12. Tài liệu liên quan
+
+- [Quy trình triển khai (02)](Midterm-Submission/02-Implementation-Pipeline-Topic-7.md)
+- [Kiến trúc, bảng và hợp đồng JSON (03)](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md)
+- [Phân tích và phân công](work/BA.md)
+- [Bảng thuật ngữ](work/05-Glossary-Topic-7.md)
+- [Dữ liệu UCI Wholesale Customers](https://archive.ics.uci.edu/dataset/292/wholesale+customers)
