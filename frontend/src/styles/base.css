@@ -1,0 +1,35 @@
+:root {
+  /* Màu cụm cố định trên mọi màn hình, luôn đi kèm tên cụm. */
+  --segment-0: #0072b2;
+  --segment-1: #d55e00;
+  --segment-2: #009e73;
+
+  --text: #1f2933;
+  --background: #ffffff;
+
+  color: var(--text);
+  background: var(--background);
+  font-family: system-ui, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--segment-0);
+  outline-offset: 2px;
+}

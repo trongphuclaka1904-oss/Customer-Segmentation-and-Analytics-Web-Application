@@ -1,0 +1,58 @@
+"""Fixture dùng chung. Kiểm thử chạy trên PostgreSQL thật, không dùng SQLite."""
+
+from collections.abc import Iterator
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, make_url
+from sqlalchemy.orm import Session
+
+from backend.app.config import ROOT_DIR, get_settings
+from backend.app.db import build_engine, get_session
+from backend.app.main import app
+
+
+@pytest.fixture(scope="session")
+def test_database_url() -> str:
+    url = get_settings().test_database_url
+    if not url:
+        pytest.fail("Chưa đặt TEST_DATABASE_URL trong .env")
+    # Kiểm thử xóa toàn bộ bảng, nên chặn trường hợp trỏ nhầm sang database chính.
+    if not (make_url(url).database or "").endswith("_test"):
+        pytest.fail("Tên database trong TEST_DATABASE_URL phải kết thúc bằng _test")
+    return url
+
+
+@pytest.fixture(scope="session")
+def alembic_config(test_database_url: str) -> Config:
+    config = Config(ROOT_DIR / "alembic.ini")
+    config.attributes["database_url"] = test_database_url
+    return config
+
+
+@pytest.fixture(scope="session")
+def engine(test_database_url: str, alembic_config: Config) -> Iterator[Engine]:
+    command.downgrade(alembic_config, "base")
+    command.upgrade(alembic_config, "head")
+    engine = build_engine(test_database_url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def session(engine: Engine) -> Iterator[Session]:
+    """Mỗi ca chạy trong một giao dịch và luôn được hoàn tác."""
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        with Session(connection, join_transaction_mode="create_savepoint") as session:
+            yield session
+        transaction.rollback()
+
+
+@pytest.fixture
+def client(session: Session) -> Iterator[TestClient]:
+    app.dependency_overrides[get_session] = lambda: session
+    yield TestClient(app)
+    app.dependency_overrides.clear()

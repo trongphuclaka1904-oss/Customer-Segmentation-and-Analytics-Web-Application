@@ -1,7 +1,7 @@
 # Hướng dẫn dự án: Customer Segmentation and Analytics
 
 **Topic 7 · Nguyễn Tuấn Vỹ · Nguyễn Hoàng Trọng Phúc**
-Cập nhật: 2026-12-28 · Trạng thái: đã xong thiết kế giữa kỳ, chưa có mã nguồn
+Cập nhật: 2026-12-28 · Trạng thái: đang làm bước 1, đã có khung dự án và database
 
 Đây là nơi bắt đầu khi làm việc với dự án. File ghi định hướng, cấu trúc, quy tắc và thứ tự triển khai cho giai đoạn cuối kỳ.
 
@@ -232,8 +232,8 @@ Mỗi bước chỉ xong khi đạt điều kiện ở cuối.
 
 **Bước 1. Nền móng** (Phúc làm khung và database, Vỹ làm nhập dữ liệu)
 
-- [ ] Khung thư mục, `pyproject.toml`, `.env.example`, `.gitignore`, `.gitattributes`
-- [ ] Bảng SQLAlchemy và migration đầu tiên
+- [x] Khung thư mục, `pyproject.toml`, `.env.example`, `.gitignore`, `.gitattributes`
+- [x] Bảng SQLAlchemy và migration đầu tiên
 - [ ] `importer.py` và `import_customers.py`
 - [ ] Xong khi: nhập hai lần liên tiếp vẫn đúng 440 khách
 

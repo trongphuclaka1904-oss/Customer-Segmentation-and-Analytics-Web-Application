@@ -1,0 +1,2 @@
+# Giu nguyen tung byte cua CSV nguon: ma bam SHA-256 dung de chong nhap trung.
+data/*.csv -text

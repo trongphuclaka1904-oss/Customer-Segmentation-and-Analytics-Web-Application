@@ -1,5 +1,70 @@
 # Customer-Segmentation-and-Analytics-Web-Application
 
+Ứng dụng phân nhóm khách hàng bán sỉ theo chi tiêu. Định hướng, cấu trúc và phân công nằm trong [PROJECT_GUIDE.md](PROJECT_GUIDE.md).
+
+## Cài đặt lần đầu
+
+Cần có [uv](https://docs.astral.sh/uv/), Node.js và PostgreSQL 17. Chạy các lệnh sau trong PowerShell, tại thư mục gốc của dự án.
+
+**1. Cài thư viện**
+
+```powershell
+uv sync
+npm install --prefix frontend
+```
+
+**2. Tạo hai database.** Phải dùng UTF8 để lưu được tên cụm tiếng Việt.
+
+```powershell
+createdb -h 127.0.0.1 -U postgres --encoding=UTF8 --template=template0 customer_segmentation
+createdb -h 127.0.0.1 -U postgres --encoding=UTF8 --template=template0 customer_segmentation_test
+```
+
+**3. Tạo `.env`** rồi thay `YOUR_PASSWORD` ở cả hai dòng. Không commit tệp này.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**4. Tạo bảng**
+
+```powershell
+uv run alembic upgrade head
+```
+
+## Chạy ứng dụng
+
+```powershell
+uv run python main.py
+```
+
+- Giao diện: http://127.0.0.1:5173
+- Tài liệu API: http://127.0.0.1:8000/docs
+
+Nhấn `Ctrl+C` để dừng cả hai. Khi chưa có mô hình, giao diện báo "Chưa có phiên bản mô hình hoạt động", đây là trạng thái đúng.
+
+## Kiểm thử
+
+```powershell
+uv run pytest
+```
+
+Kiểm thử xóa và tạo lại bảng trong `TEST_DATABASE_URL`, nên tên database đó phải kết thúc bằng `_test`.
+
+## Thay đổi cấu trúc bảng
+
+Sửa `backend/app/models.py`, tạo migration, đọc lại tệp sinh ra rồi mới áp dụng.
+
+```powershell
+uv run alembic revision --autogenerate -m "mo ta thay doi"
+uv run alembic upgrade head
+```
+
+`alembic downgrade` xóa bảng cùng dữ liệu bên trong, chỉ dùng khi chắc chắn.
+
+---
+
+## Câu hỏi thường gặp khi bảo vệ
 
 # 1. **X/y là gì?**
 
