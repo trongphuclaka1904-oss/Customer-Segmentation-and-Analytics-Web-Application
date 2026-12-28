@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { assignCustomer } from "../api/client.js";
@@ -25,6 +26,7 @@ export function AssignButton({ customerId, children, onDone, onError }) {
 
   return (
     <button type="button" disabled={sending} onClick={assign}>
+      <Sparkles size={16} aria-hidden="true" />
       {sending ? "Đang gán…" : children}
     </button>
   );

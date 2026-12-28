@@ -1,16 +1,70 @@
+import { ArrowLeft, CircleCheck } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { getCustomer } from "../api/client.js";
 import { AssignButton } from "../components/AssignButton.jsx";
-import { Differences, PageHeader, SegmentTag, VersionSelect } from "../components/common.jsx";
-import { AsyncView, Empty, ErrorBox } from "../components/status.jsx";
+import {
+  Differences, Help, PageHeader, SegmentMark, segmentStyle, SegmentTag, SuccessMessage,
+  VersionSelect,
+} from "../components/common.jsx";
+import { FeatureIcon } from "../components/icons.jsx";
+import { AsyncView, ErrorBox, Warning } from "../components/status.jsx";
 import {
   CHANNELS, compareSpend, FEATURES, REGIONS, segmentColor, segmentLabel,
 } from "../lib/domain.js";
 import { formatDecimal, formatNumber, formatTime } from "../lib/format.js";
 import { useApi } from "../lib/useApi.js";
 import { useVersions } from "../lib/versions.jsx";
+
+/** Khách này có điển hình cho cụm không, nói bằng lời trước rồi mới tới con số. */
+function Fit({ customer }) {
+  const distance = customer.distance_to_center;
+  if (distance === null) {
+    return <p>Không tính được khoảng cách vì thiếu gói mô hình của phiên bản này.</p>;
+  }
+  if (customer.is_unusual) {
+    return (
+      <Warning>
+        <strong>Khách bất thường.</strong> Khách này cách tâm cụm {formatDecimal(distance)}, vượt
+        ngưỡng của mô hình. Tên cụm chỉ nên dùng để tham khảo.
+      </Warning>
+    );
+  }
+  return (
+    <p className="fit">
+      <CircleCheck size={20} aria-hidden="true" />
+      Nằm trong phạm vi bình thường của cụm, cách tâm {formatDecimal(distance)}.
+    </p>
+  );
+}
+
+function AssignmentPanel({ customer, children }) {
+  const { assignment } = customer;
+  if (!assignment) {
+    return (
+      <section className="segment-card">
+        <h2>Chưa gán cụm</h2>
+        <p>Khách này chưa được gán cụm trong phiên bản đang xem.</p>
+        {children}
+      </section>
+    );
+  }
+  const { segment_id: id, segment_name: name } = assignment;
+  return (
+    <section className="segment-card" style={segmentStyle(id)}>
+      <h2>
+        <SegmentMark id={id} />
+        {segmentLabel(id, name)}
+      </h2>
+      <Fit customer={customer} />
+      {customer.comparison && (
+        <Differences comparison={compareSpend(customer, customer.comparison.overall_median)} />
+      )}
+      {children}
+    </section>
+  );
+}
 
 /** Thanh là khách này, hai vạch là trung vị của cụm và của mọi khách. Mọi dòng dùng chung thang. */
 function SpendBar({ value, segmentMedian, overallMedian, max, color }) {
@@ -34,9 +88,7 @@ function SpendComparison({ customer }) {
   return (
     <section className="panel">
       <h2>So với cụm và mặt bằng chung</h2>
-      <p>Khách này so với trung vị của mọi khách đã gán:</p>
-      <Differences comparison={compareSpend(customer, overall)} />
-      <ul className="legend">
+      <ul className="legend bullet-legend">
         <li>
           <span className="key key-bar" style={{ background: color }} /> Khách này
         </li>
@@ -48,8 +100,7 @@ function SpendComparison({ customer }) {
         </li>
       </ul>
       <div className="table-scroll">
-        <table>
-          <caption>Chi tiêu theo đơn vị tiền tệ của nguồn</caption>
+        <table className="comparison">
           <thead>
             <tr>
               <th scope="col">Nhóm hàng</th>
@@ -68,8 +119,11 @@ function SpendComparison({ customer }) {
           <tbody>
             {FEATURES.map(({ key, label }) => (
               <tr key={key}>
-                <th scope="row">{label}</th>
-                <td>
+                <th scope="row">
+                  <FeatureIcon name={key} />
+                  {label}
+                </th>
+                <td className="bullet-column">
                   <SpendBar
                     value={customer[key]}
                     segmentMedian={segment[key]}
@@ -86,6 +140,16 @@ function SpendComparison({ customer }) {
           </tbody>
         </table>
       </div>
+      <Help>
+        <p>
+          Mô hình đo khoảng cách từ khách này tới tâm của từng cụm theo cả sáu nhóm hàng, rồi chọn
+          cụm có tâm gần nhất.
+        </p>
+        <p>
+          Thanh màu càng gần vạch liền thì khách càng giống một khách điển hình của cụm ở nhóm hàng
+          đó. Chi tiêu tính theo đơn vị tiền tệ của nguồn.
+        </p>
+      </Help>
     </section>
   );
 }
@@ -97,40 +161,14 @@ function SpendTable({ customer }) {
       <dl className="facts">
         {FEATURES.map(({ key, label }) => (
           <div key={key}>
-            <dt>{label}</dt>
+            <dt>
+              <FeatureIcon name={key} />
+              {label}
+            </dt>
             <dd>{formatNumber(customer[key])}</dd>
           </div>
         ))}
       </dl>
-    </section>
-  );
-}
-
-function AssignmentPanel({ customer }) {
-  const { assignment, distance_to_center: distance } = customer;
-  if (!assignment) return <Empty>Khách này chưa được gán cụm trong phiên bản đang xem.</Empty>;
-  return (
-    <section className="panel">
-      <h2>
-        <SegmentTag id={assignment.segment_id} name={assignment.segment_name} />
-      </h2>
-      {distance === null ? (
-        <p>Không tính được khoảng cách vì thiếu gói mô hình của phiên bản này.</p>
-      ) : (
-        <p>
-          Đây là cụm có tâm gần khách này nhất, cách <strong>{formatDecimal(distance)}</strong> trong
-          không gian đã chuẩn hóa.
-        </p>
-      )}
-      {customer.is_unusual && (
-        <p className="notice notice-warning">
-          <strong>⚠ Khách bất thường.</strong> Khoảng cách này vượt ngưỡng của mô hình, nên cụm chỉ
-          mang tính tham khảo.
-        </p>
-      )}
-      <p className="hint">
-        Gán lúc {formatTime(assignment.assigned_at)} bằng phiên bản {assignment.model_version}.
-      </p>
     </section>
   );
 }
@@ -140,32 +178,41 @@ function AssignmentHistory({ customer }) {
   return (
     <section className="panel">
       <h2>Lịch sử gán cụm</h2>
-      <div className="table-scroll">
-        <table>
-          <caption>
-            {customer.history.length} trên {formatNumber(customer.history_total)} lượt, mới nhất ở
-            trên, gồm mọi phiên bản
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Thời điểm</th>
-              <th scope="col">Cụm</th>
-              <th scope="col">Phiên bản</th>
-            </tr>
-          </thead>
-          <tbody>
-            {customer.history.map((item, index) => (
-              <tr key={index}>
-                <td>{formatTime(item.assigned_at)}</td>
-                <td>
-                  <SegmentTag id={item.segment_id} name={item.segment_name} />
-                </td>
-                <td>{item.model_version}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p className="hint">
+        {customer.history.length} trên {formatNumber(customer.history_total)} lượt, mới nhất ở trên
+      </p>
+      <ol className="timeline">
+        {customer.history.map((item, index) => (
+          <li key={index}>
+            <SegmentTag id={item.segment_id} name={item.segment_name} />
+            <span className="hint">
+              {formatTime(item.assigned_at)} · {item.model_version}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Profile({ customer }) {
+  const facts = [
+    ["Tổng chi", formatNumber(customer.total_spend)],
+    ["Kênh", CHANNELS[customer.channel] ?? "Không có"],
+    ["Vùng", REGIONS[customer.region] ?? "Không có"],
+    ["Ngày tạo", formatTime(customer.created_at)],
+  ];
+  return (
+    <section className="panel">
+      <h2>Hồ sơ</h2>
+      <dl className="facts">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -185,57 +232,46 @@ function CustomerDetail({ id }) {
 
   return (
     <>
-      <PageHeader title={`Khách ${id}`}>
+      <Link className="back" to="/customers">
+        <ArrowLeft size={18} aria-hidden="true" />
+        Danh sách khách hàng
+      </Link>
+      <PageHeader title={`Khách ${id}`} question="Khách này thuộc nhóm nào, và vì sao?">
         <VersionSelect />
       </PageHeader>
       {actionError && <ErrorBox error={actionError} />}
-      <p role="status" className="message">
-        {message}
-      </p>
+      <SuccessMessage>{message}</SuccessMessage>
       <AsyncView query={query}>
         {(customer) => (
-          <>
-            <dl className="facts">
-              <div>
-                <dt>Tổng chi</dt>
-                <dd>{formatNumber(customer.total_spend)}</dd>
-              </div>
-              <div>
-                <dt>Kênh</dt>
-                <dd>{CHANNELS[customer.channel] ?? "Không có"}</dd>
-              </div>
-              <div>
-                <dt>Vùng</dt>
-                <dd>{REGIONS[customer.region] ?? "Không có"}</dd>
-              </div>
-              <div>
-                <dt>Ngày tạo</dt>
-                <dd>{formatTime(customer.created_at)}</dd>
-              </div>
-            </dl>
-            <AssignmentPanel customer={customer} />
-            {active && (
-              <p className="action">
-                <AssignButton
-                  customerId={customer.id}
-                  onDone={handleAssigned}
-                  onError={setActionError}
-                >
-                  {customer.assignment ? "Gán lại" : "Gán cụm"}
-                </AssignButton>
-                <span className="hint">Luôn dùng phiên bản đang hoạt động: {active.version}</span>
-              </p>
-            )}
-            {customer.comparison ? (
-              <SpendComparison customer={customer} />
-            ) : (
-              <SpendTable customer={customer} />
-            )}
-            <AssignmentHistory customer={customer} />
-          </>
+          <div className="columns">
+            <div>
+              <AssignmentPanel customer={customer}>
+                {active && (
+                  <div className="action">
+                    <AssignButton
+                      customerId={customer.id}
+                      onDone={handleAssigned}
+                      onError={setActionError}
+                    >
+                      {customer.assignment ? "Gán lại" : "Gán cụm"}
+                    </AssignButton>
+                    <span className="hint">Dùng phiên bản đang hoạt động: {active.version}</span>
+                  </div>
+                )}
+              </AssignmentPanel>
+              {customer.comparison ? (
+                <SpendComparison customer={customer} />
+              ) : (
+                <SpendTable customer={customer} />
+              )}
+            </div>
+            <div>
+              <Profile customer={customer} />
+              <AssignmentHistory customer={customer} />
+            </div>
+          </div>
         )}
       </AsyncView>
-      <Link to="/customers">Về danh sách khách hàng</Link>
     </>
   );
 }

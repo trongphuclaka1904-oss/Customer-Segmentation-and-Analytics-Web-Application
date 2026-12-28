@@ -12,8 +12,9 @@ import { useEffect, useRef } from "react";
 Chart.register(
   LinearScale, LineController, LineElement, PointElement, ScatterController, Tooltip,
 );
-Chart.defaults.font.family = 'system-ui, "Segoe UI", sans-serif';
-Chart.defaults.color = "#5b6673";
+Chart.defaults.font.family = '"Be Vietnam Pro", system-ui, sans-serif';
+Chart.defaults.font.size = 13;
+Chart.defaults.color = "#665b6b";
 Chart.defaults.animation = false;
 Chart.defaults.locale = "vi-VN";
 
@@ -21,8 +22,8 @@ Chart.defaults.locale = "vi-VN";
 export const axis = (title, options = {}) => ({
   type: "linear",
   title: { display: true, text: title },
-  grid: { color: "#e7e9ec" },
-  border: { color: "#c2c7cd" },
+  grid: { color: "#ece7ee" },
+  border: { color: "#c9c0cd" },
   ...options,
 });
 

@@ -1,3 +1,6 @@
+import {
+  BrainCircuit, ChartScatter, History, LayoutDashboard, Store, UserPlus, Users,
+} from "lucide-react";
 import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
 
 import { PageHeader } from "./components/common.jsx";
@@ -12,19 +15,20 @@ import OverviewPage from "./pages/OverviewPage.jsx";
 import SegmentsPage from "./pages/SegmentsPage.jsx";
 
 const LINKS = [
-  ["/", "Tổng quan"],
-  ["/segments", "Phân tích cụm"],
-  ["/customers", "Khách hàng"],
-  ["/customers/new", "Thêm khách hàng"],
-  ["/history", "Lịch sử"],
-  ["/models", "Mô hình"],
+  { to: "/", label: "Tổng quan", Icon: LayoutDashboard },
+  { to: "/segments", label: "Phân tích", Icon: ChartScatter },
+  { to: "/customers", label: "Khách hàng", Icon: Users },
+  { to: "/history", label: "Lịch sử", Icon: History },
+  { to: "/models", label: "Mô hình", Icon: BrainCircuit },
 ];
 
 function NotFoundPage() {
   return (
     <>
-      <PageHeader title="Không tìm thấy trang" />
-      <Link to="/">Về Tổng quan</Link>
+      <PageHeader title="Không tìm thấy trang" question="Đường dẫn này không có trong ứng dụng." />
+      <Link className="button" to="/">
+        Về Tổng quan
+      </Link>
     </>
   );
 }
@@ -56,21 +60,32 @@ export default function App() {
       <a className="skip-link" href="#main">
         Bỏ qua điều hướng
       </a>
-      <header className="site-header">
-        <span className="brand">Phân nhóm khách hàng bán sỉ</span>
-        <nav aria-label="Màn hình">
-          {LINKS.map(([to, label]) => (
-            <NavLink key={to} to={to} end>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-      </header>
-      <main id="main">
-        <VersionProvider>
-          <Pages />
-        </VersionProvider>
-      </main>
+      <div className="layout">
+        {/* Màn hình rộng: cột bên trái. Điện thoại: thanh trên cùng, còn nav nằm ở cạnh dưới. */}
+        <header className="site-header">
+          <span className="brand">
+            <Store size={26} aria-hidden="true" />
+            Phân nhóm khách hàng
+          </span>
+          <NavLink className="add-customer" to="/customers/new">
+            <UserPlus size={20} aria-hidden="true" />
+            Thêm khách hàng
+          </NavLink>
+          <nav aria-label="Màn hình">
+            {LINKS.map(({ to, label, Icon }) => (
+              <NavLink key={to} to={to} end={to === "/"}>
+                <Icon size={22} aria-hidden="true" />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </header>
+        <main id="main" tabIndex={-1}>
+          <VersionProvider>
+            <Pages />
+          </VersionProvider>
+        </main>
+      </div>
     </BrowserRouter>
   );
 }

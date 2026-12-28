@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 
 import { getSummary, getVisualization } from "../api/client.js";
 import { axis, ChartCanvas } from "../components/ChartCanvas.jsx";
-import { PageHeader, SegmentTag, VersionSelect } from "../components/common.jsx";
+import { Help, PageHeader, SegmentTag, VersionSelect } from "../components/common.jsx";
 import { Heatmap } from "../components/Heatmap.jsx";
 import { AsyncView, Empty } from "../components/status.jsx";
 import { FEATURES, segmentColor, segmentLabel, segmentShape } from "../lib/domain.js";
@@ -65,9 +65,8 @@ function Scatter({ segments, visualization }) {
     <section className="panel">
       <h2>Bản đồ khách hàng</h2>
       <p className="hint">
-        Mỗi điểm là một khách, bấm vào để xem chi tiết. PCA chỉ dùng để vẽ sáu khoản chi trên mặt
-        phẳng và giữ {formatPercent(first + second)} phương sai, nên hai cụm chồng nhau ở đây vẫn có
-        thể tách nhau trong không gian đầy đủ.
+        Mỗi điểm là một khách, hai điểm gần nhau thường có cách chi tiêu giống nhau. Bấm vào điểm để
+        xem khách đó.
       </p>
       <ul className="legend">
         {segments.map((item) => (
@@ -82,9 +81,19 @@ function Scatter({ segments, visualization }) {
         options={options}
         label={`Biểu đồ phân tán ${visualization.points.length} khách theo hai thành phần PCA`}
       />
-      <p className="hint">
-        Dạng bảng: xem <Link to="/customers">danh sách khách hàng</Link> kèm cụm của từng khách.
-      </p>
+      <Help>
+        <p>
+          Mỗi khách có sáu khoản chi, không vẽ trực tiếp lên mặt phẳng được. PCA gộp sáu số đó thành
+          hai trục và giữ lại {formatPercent(first + second)} phương sai.
+        </p>
+        <p>
+          PCA chỉ dùng để vẽ. Việc chia cụm dùng đủ sáu khoản chi, nên hai cụm chồng nhau ở đây vẫn
+          có thể tách nhau trên thực tế.
+        </p>
+        <p>
+          Muốn xem dạng bảng, mở <Link to="/customers">danh sách khách hàng</Link>.
+        </p>
+      </Help>
     </section>
   );
 }
@@ -92,7 +101,7 @@ function Scatter({ segments, visualization }) {
 function MeanTable({ segments, overall }) {
   return (
     <details className="panel">
-      <summary>Xem số trung bình</summary>
+      <summary>Xem bảng số trung bình</summary>
       <p className="hint">
         Trung bình bị kéo lên bởi vài khách chi rất lớn, nên phần trên dùng trung vị.
       </p>
@@ -149,7 +158,7 @@ export default function SegmentsPage() {
   );
   return (
     <>
-      <PageHeader title="Phân tích cụm">
+      <PageHeader title="Phân tích cụm" question="Các nhóm khách khác nhau ở nhóm hàng nào?">
         <VersionSelect />
       </PageHeader>
       <AsyncView query={query}>
@@ -161,10 +170,19 @@ export default function SegmentsPage() {
               <section className="panel">
                 <h2>Các cụm khác nhau ở nhóm hàng nào</h2>
                 <p className="hint">
-                  Trung vị chi tiêu của cụm so với mặt bằng chung. ×2 là gấp đôi. Số nhỏ là trung vị,
-                  theo đơn vị tiền tệ của nguồn.
+                  Xanh là mua nhiều hơn mặt bằng chung, đỏ là mua ít hơn. Ô càng đậm chênh càng nhiều.
                 </p>
                 <Heatmap segments={summary.segments} overall={summary.overall_median} />
+                <Help>
+                  <p>
+                    Số lớn là tỷ lệ so với mặt bằng chung, ×2 nghĩa là gấp đôi. Số nhỏ là trung vị chi
+                    tiêu của cụm, theo đơn vị tiền tệ của nguồn.
+                  </p>
+                  <p>
+                    <strong>Trung vị</strong> là mức chi của khách đứng giữa khi xếp từ thấp đến cao,
+                    nên không bị vài khách chi rất lớn làm lệch.
+                  </p>
+                </Help>
               </section>
               <Scatter segments={summary.segments} visualization={visualization} />
               <MeanTable segments={summary.segments} overall={summary.overall_mean} />

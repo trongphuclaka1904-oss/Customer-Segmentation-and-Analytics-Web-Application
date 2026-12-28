@@ -1,115 +1,139 @@
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 
 import { getCustomers, getSummary } from "../api/client.js";
-import { Differences, PageHeader, SegmentTag, VersionSelect } from "../components/common.jsx";
+import {
+  Differences, Help, PageHeader, SegmentMark, segmentStyle, VersionSelect,
+} from "../components/common.jsx";
 import { AsyncView, Empty } from "../components/status.jsx";
 import { compareSpend, segmentColor, segmentLabel } from "../lib/domain.js";
-import { formatNumber, formatPercent } from "../lib/format.js";
+import { formatDecimal, formatNumber, formatPercent } from "../lib/format.js";
 import { useApi } from "../lib/useApi.js";
 import { useVersions } from "../lib/versions.jsx";
 
-function ShareBar({ value, color }) {
+/** Một thanh 100% chia theo cụm. Phần quá hẹp không ghi số, số đó vẫn có ở thẻ của cụm. */
+function ShareRow({ label, segments, field }) {
   return (
-    <div className="share">
-      {/* Chừa 4rem cho con số, nên mọi thanh vẫn cùng một thang. */}
-      <div style={{ width: `calc(${value} * (100% - 4rem))`, background: color }} />
-      {formatPercent(value)}
+    <div className="share-row">
+      <span>{label}</span>
+      <div className="share-bar">
+        {segments
+          .filter((item) => item[field] > 0)
+          .map((item) => (
+            <div
+              key={item.segment_id}
+              style={{ flexGrow: item[field] }}
+              title={`${segmentLabel(item.segment_id, item.name)}: ${formatPercent(item[field])}`}
+            >
+              <div style={{ background: segmentColor(item.segment_id) }} />
+              {item[field] >= 0.1 && formatPercent(item[field])}
+            </div>
+          ))}
+      </div>
     </div>
   );
 }
 
+function Highlight({ segments }) {
+  const top = segments.reduce((best, item) => (item.spend_share > best.spend_share ? item : best));
+  return (
+    <section className="highlight">
+      <p className="headline">
+        <strong>{segmentLabel(top.segment_id, top.name)}</strong> chiếm {formatPercent(top.share)} số
+        khách {top.spend_share > top.share ? "nhưng" : "và"} mang về <strong>{formatPercent(top.spend_share)}</strong> tổng chi tiêu.
+      </p>
+      <div>
+        <ShareRow label="Số khách" segments={segments} field="share" />
+        <ShareRow label="Chi tiêu" segments={segments} field="spend_share" />
+        <ul className="legend">
+          {segments.map((item) => (
+            <li key={item.segment_id}>
+              <SegmentMark id={item.segment_id} />
+              {segmentLabel(item.segment_id, item.name)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function SegmentCard({ segment, overallMedian }) {
+  const { segment_id: id, name, description, count, share, spend_share: spendShare } = segment;
+  return (
+    <article className="segment-card" style={segmentStyle(id)}>
+      <h3>
+        <SegmentMark id={id} />
+        {segmentLabel(id, name)}
+      </h3>
+      {description && <p>{description}</p>}
+      <dl>
+        <div>
+          <dt>Số khách</dt>
+          <dd>{formatNumber(count)}</dd>
+          <dd>{formatPercent(share)}</dd>
+        </div>
+        <div>
+          <dt>Tỷ trọng chi</dt>
+          <dd>{formatPercent(spendShare)}</dd>
+          {/* Tỷ trọng chi chia tỷ trọng khách chính là mức chi mỗi khách so với bình quân. */}
+          {share > 0 && <dd>mỗi khách chi ×{formatDecimal(spendShare / share)} bình quân</dd>}
+        </div>
+      </dl>
+      {segment.median_spend && (
+        <Differences comparison={compareSpend(segment.median_spend, overallMedian)} />
+      )}
+      <Link className="button" to={`/customers?segment_id=${id}`}>
+        Xem {formatNumber(count)} khách
+        <ArrowRight size={18} aria-hidden="true" />
+      </Link>
+    </article>
+  );
+}
+
 function Overview({ summary, totalCustomers }) {
-  const { segments, overall_median: overallMedian } = summary;
   const assigned = summary.assigned_customer_count;
+  const unassigned = totalCustomers - assigned;
   if (assigned === 0) {
     return (
       <Empty>
-        Phiên bản này chưa có khách nào được gán cụm. Mở <Link to="/customers">Khách hàng</Link> để
-        gán.
+        <p>Phiên bản này chưa có khách nào được gán cụm.</p>
+        <Link className="button" to="/customers">
+          Mở danh sách khách hàng
+        </Link>
       </Empty>
     );
   }
-  const top = segments.reduce((best, item) => (item.spend_share > best.spend_share ? item : best));
   return (
     <>
-      <p className="headline">
-        <strong>{segmentLabel(top.segment_id, top.name)}</strong> đóng góp{" "}
-        <strong>{formatPercent(top.spend_share)}</strong> tổng chi tiêu, với{" "}
-        <strong>{formatPercent(top.share)}</strong> số khách.
-      </p>
-      <dl className="stats">
-        <div>
-          <dt>Khách đã gán cụm</dt>
-          <dd>{formatNumber(assigned)}</dd>
-        </div>
-        <div>
-          <dt>Khách chưa gán</dt>
-          <dd>{formatNumber(totalCustomers - assigned)}</dd>
-        </div>
-        <div>
-          <dt>Số cụm</dt>
-          <dd>{formatNumber(summary.k)}</dd>
-        </div>
-      </dl>
-
-      <section className="panel">
-        <h2>Tỷ trọng khách và tỷ trọng chi tiêu</h2>
-        <p className="hint">
-          Tỷ trọng chi lớn hơn tỷ trọng khách nghĩa là mỗi khách trong cụm chi nhiều hơn bình quân.
+      <Highlight segments={summary.segments} />
+      <div className="section-title">
+        <h2>Chân dung từng cụm</h2>
+        <p>
+          {formatNumber(assigned)} khách trong {formatNumber(summary.k)} cụm
+          {unassigned > 0 && `, còn ${formatNumber(unassigned)} khách chưa gán`}
         </p>
-        <div className="table-scroll">
-          <table className="shares">
-            <thead>
-              <tr>
-                <th scope="col">Cụm</th>
-                <th scope="col" className="number">
-                  Số khách
-                </th>
-                <th scope="col">Tỷ trọng khách</th>
-                <th scope="col">Tỷ trọng chi tiêu</th>
-              </tr>
-            </thead>
-            <tbody>
-              {segments.map((item) => (
-                <tr key={item.segment_id}>
-                  <th scope="row">
-                    <SegmentTag id={item.segment_id} name={item.name} />
-                  </th>
-                  <td className="number">{formatNumber(item.count)}</td>
-                  <td>
-                    <ShareBar value={item.share} color={segmentColor(item.segment_id)} />
-                  </td>
-                  <td>
-                    <ShareBar value={item.spend_share} color={segmentColor(item.segment_id)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <h2>Chân dung từng cụm</h2>
+      </div>
       <div className="cards">
-        {segments.map((item) => (
-          <article key={item.segment_id} className="panel">
-            <h3>
-              <SegmentTag id={item.segment_id} name={item.name} />
-            </h3>
-            {item.description && <p>{item.description}</p>}
-            {item.median_spend && (
-              <Differences comparison={compareSpend(item.median_spend, overallMedian)} />
-            )}
-            <Link to={`/customers?segment_id=${item.segment_id}`}>
-              Xem {formatNumber(item.count)} khách
-            </Link>
-          </article>
+        {summary.segments.map((item) => (
+          <SegmentCard
+            key={item.segment_id}
+            segment={item}
+            overallMedian={summary.overall_median}
+          />
         ))}
       </div>
-      <p className="hint">
-        So trung vị của cụm với trung vị của mọi khách đã gán. Chỉ nêu nhóm hàng cao hơn từ 1,25 lần
-        hoặc thấp hơn 0,8 lần.
-      </p>
+      <Help>
+        <p>
+          <strong>Cụm</strong> là nhóm khách có cách chi tiêu giống nhau, do mô hình K-Means tự tìm
+          ra từ sáu nhóm hàng.
+        </p>
+        <p>
+          <strong>Mặt bằng chung</strong> là mức chi của khách đứng giữa (trung vị) trong tất cả
+          khách đã gán. ×2 nghĩa là gấp đôi mức đó. Thẻ chỉ nêu tối đa ba nhóm hàng mỗi chiều, cao hơn
+          từ 1,25 lần hoặc thấp hơn 0,8 lần.
+        </p>
+      </Help>
     </>
   );
 }
@@ -128,7 +152,10 @@ export default function OverviewPage() {
   );
   return (
     <>
-      <PageHeader title="Tổng quan">
+      <PageHeader
+        title="Tổng quan"
+        question="Có những nhóm khách nào, và nhóm nào đóng góp nhiều nhất?"
+      >
         <VersionSelect />
       </PageHeader>
       <AsyncView query={query}>{(data) => <Overview {...data} />}</AsyncView>

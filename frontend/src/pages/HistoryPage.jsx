@@ -25,7 +25,10 @@ export default function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="Lịch sử gán cụm">
+      <PageHeader
+        title="Lịch sử gán cụm"
+        question="Khách được gán vào cụm nào, khi nào, bằng phiên bản mô hình nào?"
+      >
         <Select label="Phiên bản mô hình" value={version} onChange={(value) => show(value, 1)}>
           <option value="">Tất cả</option>
           {versions.map((item) => (
@@ -35,9 +38,6 @@ export default function HistoryPage() {
           ))}
         </Select>
       </PageHeader>
-      <p className="hint">
-        Mỗi lần gán thêm một dòng mới, không ghi đè dòng cũ. Giờ hiển thị theo máy của bạn.
-      </p>
       <AsyncView query={query}>
         {(data) =>
           data.total === 0 ? (
@@ -76,6 +76,9 @@ export default function HistoryPage() {
                 total={data.total}
                 onChange={(value) => show(version, value)}
               />
+              <p className="hint">
+                Mỗi lần gán thêm một dòng mới, không ghi đè dòng cũ. Giờ hiển thị theo máy của bạn.
+              </p>
             </>
           )
         }

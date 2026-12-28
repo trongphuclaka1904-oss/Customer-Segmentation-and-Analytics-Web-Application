@@ -1,10 +1,12 @@
+import { ArrowRight, CircleCheck, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { createCustomer } from "../api/client.js";
-import { PageHeader, SegmentTag } from "../components/common.jsx";
-import { ErrorBox } from "../components/status.jsx";
-import { CHANNELS, FEATURES, MAX_SPEND, REGIONS } from "../lib/domain.js";
+import { PageHeader, SegmentMark, segmentStyle } from "../components/common.jsx";
+import { FeatureIcon } from "../components/icons.jsx";
+import { ErrorBox, Warning } from "../components/status.jsx";
+import { CHANNELS, FEATURES, MAX_SPEND, REGIONS, segmentLabel } from "../lib/domain.js";
 import { formatDecimal, formatNumber, parseSpend } from "../lib/format.js";
 import { createKeyKeeper } from "../lib/idempotency.js";
 import { useVersions } from "../lib/versions.jsx";
@@ -57,33 +59,48 @@ function Result({ result, onReset }) {
   const heading = useRef(null);
   useEffect(() => heading.current.focus(), []);
   return (
-    <section className="panel">
-      <h2 ref={heading} tabIndex={-1}>
+    <section
+      className="segment-card result"
+      style={assignment ? segmentStyle(assignment.segment_id) : undefined}
+    >
+      <p className="fit">
+        <CircleCheck size={20} aria-hidden="true" />
         Đã lưu khách {id}
+      </p>
+      <h2 ref={heading} tabIndex={-1}>
+        {assignment ? (
+          <>
+            <SegmentMark id={assignment.segment_id} />
+            {segmentLabel(assignment.segment_id, assignment.segment_name)}
+          </>
+        ) : (
+          "Khách chưa được gán cụm"
+        )}
       </h2>
       {assignment ? (
-        <>
-          <p>
-            Thuộc cụm <SegmentTag id={assignment.segment_id} name={assignment.segment_name} />, cách
-            tâm cụm {formatDecimal(assignment.distance_to_center)}, theo phiên bản{" "}
-            {assignment.model_version}.
-          </p>
-          {assignment.is_unusual && (
-            <p className="notice notice-warning">
-              <strong>⚠ Khách bất thường.</strong> Khách ở xa tâm cụm hơn ngưỡng của mô hình. Hãy
-              kiểm tra lại số liệu vừa nhập, và chỉ dùng tên cụm để tham khảo.
-            </p>
-          )}
-        </>
+        <p>
+          Đây là cụm gần khách này nhất, cách tâm {formatDecimal(assignment.distance_to_center)}, theo
+          phiên bản {assignment.model_version}.
+        </p>
       ) : (
-        <p>Khách chưa được gán cụm. Có thể gán sau ở trang chi tiết.</p>
+        <p>Có thể gán sau ở trang chi tiết.</p>
       )}
-      <p className="action">
-        <Link to={`/customers/${id}`}>Xem chi tiết khách {id}</Link>
+      {assignment?.is_unusual && (
+        <Warning>
+          <strong>Khách bất thường.</strong> Khách ở xa tâm cụm hơn ngưỡng của mô hình. Hãy kiểm tra
+          lại số liệu vừa nhập, và chỉ dùng tên cụm để tham khảo.
+        </Warning>
+      )}
+      <div className="action">
+        <Link className="button primary" to={`/customers/${id}`}>
+          Xem chi tiết khách {id}
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
         <button type="button" onClick={onReset}>
+          <UserPlus size={18} aria-hidden="true" />
           Thêm khách khác
         </button>
-      </p>
+      </div>
     </section>
   );
 }
@@ -107,6 +124,14 @@ export default function NewCustomerPage() {
 
   const change = (event) =>
     setValues((previous) => ({ ...previous, [event.target.name]: event.target.value }));
+
+  /** Rời ô nhập thì thêm dấu chấm hàng nghìn cho dễ đọc. Giá trị sai được giữ nguyên để sửa. */
+  function tidy({ target: { name, value } }) {
+    const amount = parseSpend(value);
+    if (amount !== null) setValues((previous) => ({ ...previous, [name]: formatNumber(amount) }));
+  }
+
+  const total = FEATURES.reduce((sum, { key }) => sum + (parseSpend(values[key]) ?? 0), 0);
 
   async function submit(event) {
     event.preventDefault();
@@ -136,7 +161,7 @@ export default function NewCustomerPage() {
   }
 
   const select = (name, label, labels) => (
-    <Field name={name} label={`${label} (không bắt buộc)`} error={errors[name]}>
+    <Field name={name} label={label} error={errors[name]}>
       {(props) => (
         <select {...props} value={values[name]} onChange={change}>
           <option value="">Không rõ</option>
@@ -152,49 +177,65 @@ export default function NewCustomerPage() {
 
   return (
     <>
-      <PageHeader title="Thêm khách hàng" />
+      <PageHeader
+        title="Thêm khách hàng"
+        question="Nhập chi tiêu để biết khách mới thuộc nhóm nào."
+      />
       {result ? (
         <Result result={result} onReset={reset} />
       ) : (
         <form ref={form} className="panel" onSubmit={submit} noValidate>
-          <p className="hint">
-            Nhập chi tiêu hằng năm theo đơn vị tiền tệ của nguồn, là số nguyên. Kênh và vùng chỉ để
-            tra cứu, không ảnh hưởng tới việc chia cụm.
-          </p>
           {requestError && <ErrorBox error={requestError} showFields={false} />}
           {requestError?.status === 0 && (
             <p>Dữ liệu vẫn còn trong form. Bấm gửi lại sẽ không tạo khách trùng.</p>
           )}
           <fieldset disabled={sending}>
-            <legend className="visually-hidden">Thông tin khách hàng</legend>
+            <legend>Chi tiêu hằng năm</legend>
+            <p className="hint">
+              Nhập số nguyên theo đơn vị tiền tệ của nguồn. Nhập 0 nếu khách không mua nhóm hàng đó.
+            </p>
             <div className="form-grid">
               {FEATURES.map(({ key, label }) => (
                 <Field key={key} name={key} label={label} error={errors[key]}>
                   {(props) => (
-                    <input
-                      {...props}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      required
-                      value={values[key]}
-                      onChange={change}
-                    />
+                    <div className="input-icon">
+                      <FeatureIcon name={key} size={20} />
+                      <input
+                        {...props}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="0"
+                        required
+                        value={values[key]}
+                        onChange={change}
+                        onBlur={tidy}
+                      />
+                    </div>
                   )}
                 </Field>
               ))}
+            </div>
+            <p className="total">
+              Tổng chi <strong>{formatNumber(total)}</strong>
+            </p>
+          </fieldset>
+          <fieldset disabled={sending}>
+            <legend>Thông tin thêm (không bắt buộc)</legend>
+            <p className="hint">Chỉ để tra cứu, không ảnh hưởng tới việc chia cụm.</p>
+            <div className="form-grid">
               {select("channel", "Kênh", CHANNELS)}
               {select("region", "Vùng", REGIONS)}
             </div>
-            <p className="action">
-              <button type="submit" value="assign" className="primary">
-                Lưu và gán cụm
-              </button>
-              <button type="submit" value="save">
-                Lưu hồ sơ
-              </button>
-              <span role="status">{sending ? "Đang lưu…" : ""}</span>
-            </p>
           </fieldset>
+          <div className="action">
+            <button type="submit" value="assign" className="primary" disabled={sending}>
+              Lưu và gán cụm
+            </button>
+            <button type="submit" value="save" disabled={sending}>
+              Lưu hồ sơ
+            </button>
+            <span role="status">{sending ? "Đang lưu…" : ""}</span>
+          </div>
         </form>
       )}
     </>

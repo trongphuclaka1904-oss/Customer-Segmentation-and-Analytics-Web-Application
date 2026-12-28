@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { FEATURES } from "../lib/domain.js";
 import { formatNumber, formatRatio } from "../lib/format.js";
 import { SegmentTag } from "./common.jsx";
+import { FeatureIcon } from "./icons.jsx";
 
 const LOW = [227, 128, 124];
 const MIDDLE = [239, 239, 239];
@@ -26,6 +27,7 @@ export function Heatmap({ segments, overall }) {
               <th scope="col">Cụm</th>
               {FEATURES.map(({ key, label }) => (
                 <th key={key} scope="col">
+                  <FeatureIcon name={key} />
                   {label}
                 </th>
               ))}
@@ -52,7 +54,7 @@ export function Heatmap({ segments, overall }) {
                 })}
               </tr>
             ))}
-            <tr>
+            <tr className="baseline">
               <th scope="row">Mặt bằng chung</th>
               {FEATURES.map(({ key }) => (
                 <td key={key}>

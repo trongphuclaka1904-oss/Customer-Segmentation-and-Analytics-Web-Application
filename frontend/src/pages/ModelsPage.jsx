@@ -6,12 +6,20 @@ import { Empty } from "../components/status.jsx";
 import { formatDecimal, formatNumber, formatPercent, formatTime } from "../lib/format.js";
 import { useVersions } from "../lib/versions.jsx";
 
-const INK = "#3d4752";
+const INK = "#6b2d73";
+
+// Tiêu chí chọn, không phải kết quả đo của phiên bản đang xem.
+const CRITERIA = [
+  "Các cụm tách nhau rõ",
+  "Làm lại vẫn ra kết quả giống",
+  "Không có cụm quá nhỏ",
+  "Từng cụm giải thích được bằng lời",
+];
 
 const METRICS = [
-  { key: "silhouette", label: "Silhouette", hint: "Các cụm tách nhau rõ tới đâu. Cao hơn là tốt hơn." },
-  { key: "stability_ari", label: "Độ ổn định (ARI)", hint: "Lấy mẫu lại có ra cụm giống cũ không. 1 là giống hoàn toàn." },
-  { key: "inertia", label: "Inertia", hint: "Luôn giảm khi K tăng, nên tìm chỗ đường bắt đầu thoải." },
+  { key: "silhouette", label: "Silhouette", hint: "Các cụm tách nhau rõ không? Càng cao càng tốt." },
+  { key: "stability_ari", label: "Độ ổn định (ARI)", hint: "Làm lại có ra cụm cũ không? 1 là giống hệt." },
+  { key: "inertia", label: "Inertia", hint: "Khách ở gần tâm cụm không? Tìm chỗ đường bắt đầu thoải." },
 ];
 
 function MetricChart({ metric, rows, chosenK }) {
@@ -62,7 +70,7 @@ function MetricChart({ metric, rows, chosenK }) {
         data={data}
         options={options}
         label={`${metric.label} theo số cụm K, số liệu nằm ở bảng bên dưới`}
-        height={200}
+        height={220}
       />
     </figure>
   );
@@ -79,37 +87,40 @@ function Evaluation({ preprocessing, rows, chosenK }) {
           ))}
         </div>
       )}
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">K</th>
-              {METRICS.map(({ key, label }) => (
-                <th key={key} scope="col" className="number">
-                  {label}
-                </th>
-              ))}
-              <th scope="col">Số khách từng cụm</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.k} className={row.k === chosenK ? "chosen" : undefined}>
-                <th scope="row">
-                  {row.k}
-                  {row.k === chosenK && " (K của phiên bản)"}
-                </th>
-                {METRICS.map(({ key }) => (
-                  <td key={key} className="number">
-                    {formatDecimal(row[key])}
-                  </td>
+      <details open={rows.length === 1}>
+        <summary>Xem bảng số liệu</summary>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">K</th>
+                {METRICS.map(({ key, label }) => (
+                  <th key={key} scope="col" className="number">
+                    {label}
+                  </th>
                 ))}
-                <td>{row.sizes.map(formatNumber).join(" / ")}</td>
+                <th scope="col">Số khách từng cụm</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.k} className={row.k === chosenK ? "chosen" : undefined}>
+                  <th scope="row">
+                    {row.k}
+                    {row.k === chosenK && " (K của phiên bản)"}
+                  </th>
+                  {METRICS.map(({ key }) => (
+                    <td key={key} className="number">
+                      {formatDecimal(row[key])}
+                    </td>
+                  ))}
+                  <td>{row.sizes.map(formatNumber).join(" / ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
   );
 }
@@ -127,7 +138,7 @@ export default function ModelsPage() {
   const groups = useMemo(() => groupEvaluation(current?.evaluation ?? []), [current]);
   return (
     <>
-      <PageHeader title="Mô hình">
+      <PageHeader title="Mô hình" question="Mô hình chia khách thành mấy cụm, và vì sao?">
         <VersionSelect />
       </PageHeader>
       {versions.length === 0 ? (
@@ -140,9 +151,14 @@ export default function ModelsPage() {
             <>
               <h2>Vì sao chọn K = {current.k}</h2>
               <p>
-                Không chỉ số nào tự quyết định được K. Cần xem cùng lúc: cụm tách rõ, kết quả ổn định
-                khi lấy mẫu lại, không có cụm quá nhỏ, và từng cụm giải thích được.
+                K là số cụm. Chấm đậm trên biểu đồ là K của phiên bản này. Không chỉ số nào tự quyết
+                định được K, nên cần xem cùng lúc bốn điều:
               </p>
+              <ul className="criteria">
+                {CRITERIA.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
               {groups.map(([preprocessing, rows]) => (
                 <Evaluation
                   key={preprocessing}
@@ -186,7 +202,9 @@ export default function ModelsPage() {
                   {versions.map((item) => (
                     <tr key={item.version}>
                       <th scope="row">{item.version}</th>
-                      <td>{item.is_active ? "✓ Đang dùng" : "Bản cũ"}</td>
+                      <td>
+                        {item.is_active ? <span className="badge">✓ Đang dùng</span> : "Bản cũ"}
+                      </td>
                       <td className="number">{item.k}</td>
                       <td className="number">{formatNumber(item.n_samples)}</td>
                       <td className="number">{item.seed}</td>

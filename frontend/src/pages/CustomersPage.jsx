@@ -1,10 +1,12 @@
+import { Download, Search, X } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { exportCustomers, getCustomers } from "../api/client.js";
 import { AssignButton } from "../components/AssignButton.jsx";
 import {
-  PageHeader, Pagination, SegmentTag, Select, VersionSelect,
+  PageHeader, Pagination, SegmentMark, segmentStyle, SegmentTag, Select, SuccessMessage,
+  VersionSelect,
 } from "../components/common.jsx";
 import { AsyncView, Empty, ErrorBox } from "../components/status.jsx";
 import { CHANNELS, FEATURES, REGIONS, segmentLabel } from "../lib/domain.js";
@@ -15,7 +17,13 @@ import { useVersions } from "../lib/versions.jsx";
 const FILTERS = ["segment_id", "channel", "region", "sort", "order"];
 const COLUMNS = [...FEATURES, { key: "total_spend", label: "Tổng chi" }];
 
-function SortHeader({ column, label, filters, onSort }) {
+/** Trên điện thoại chỉ giữ cột tổng chi, sáu khoản chi xem ở trang chi tiết. */
+const columnClass = (key) => (key === "total_spend" ? "number" : "number wide-only");
+
+const describePlace = ({ channel, region }) =>
+  [CHANNELS[channel], REGIONS[region]].filter(Boolean).join(" · ") || "Chưa rõ kênh, vùng";
+
+function SortHeader({ column, label, className, filters, onSort }) {
   const active = (filters.sort ?? "id") === column;
   const descending = active && filters.order === "desc";
   // Bấm lần đầu vào khoản chi thì xếp cao xuống thấp, vì thường cần xem khách chi nhiều nhất.
@@ -23,7 +31,7 @@ function SortHeader({ column, label, filters, onSort }) {
   return (
     <th
       scope="col"
-      className={column === "id" ? undefined : "number"}
+      className={className}
       aria-sort={active ? (descending ? "descending" : "ascending") : undefined}
     >
       <button
@@ -60,8 +68,61 @@ function ExportButton({ params, onError }) {
 
   return (
     <button type="button" disabled={busy} onClick={download}>
+      <Download size={18} aria-hidden="true" />
       {busy ? "Đang xuất…" : "Xuất CSV"}
     </button>
+  );
+}
+
+/** Mở thẳng một khách khi đã biết mã. */
+function CustomerLookup() {
+  const navigate = useNavigate();
+  function submit(event) {
+    event.preventDefault();
+    navigate(`/customers/${Number(new FormData(event.target).get("id"))}`);
+  }
+  return (
+    <form className="lookup" role="search" onSubmit={submit}>
+      <label className="field-inline">
+        Tìm theo mã khách
+        <input
+          name="id"
+          inputMode="numeric"
+          pattern="[0-9]{1,15}"
+          title="Mã khách chỉ gồm chữ số"
+          placeholder="Ví dụ: 12"
+          autoComplete="off"
+          required
+        />
+      </label>
+      <button type="submit">
+        <Search size={18} aria-hidden="true" />
+        Mở
+      </button>
+    </form>
+  );
+}
+
+function SegmentFilter({ segments, value, onChange, children }) {
+  return (
+    <div className="pills" role="group" aria-label="Lọc theo cụm">
+      <button type="button" aria-pressed={value === undefined} onClick={() => onChange("")}>
+        Tất cả khách
+      </button>
+      {segments.map(({ segment_id: id, name }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === `${id}`}
+          style={segmentStyle(id)}
+          onClick={() => onChange(id)}
+        >
+          <SegmentMark id={id} />
+          {segmentLabel(id, name)}
+        </button>
+      ))}
+      {children}
+    </div>
   );
 }
 
@@ -95,66 +156,58 @@ export default function CustomersPage() {
   }
 
   const canAssign = active !== null && name === active.version;
-  const options = (labels) =>
-    Object.entries(labels).map(([value, label]) => (
-      <option key={value} value={value}>
-        {label}
-      </option>
-    ));
+  const labelFilter = (key, label, labels) => (
+    <Select
+      label={label}
+      value={filters[key] ?? ""}
+      onChange={(value) => update({ [key]: value })}
+    >
+      <option value="">Tất cả</option>
+      {Object.entries(labels).map(([value, text]) => (
+        <option key={value} value={value}>
+          {text}
+        </option>
+      ))}
+    </Select>
+  );
 
   return (
     <>
-      <PageHeader title="Khách hàng">
+      <PageHeader title="Khách hàng" question="Ai thuộc nhóm nào, và họ chi bao nhiêu?">
         <ExportButton params={filters} onError={setActionError} />
       </PageHeader>
-      <div className="filters" role="group" aria-label="Bộ lọc">
-        {/* Mã cụm của phiên bản khác mang nghĩa khác, nên bỏ bộ lọc cụm khi đổi phiên bản. */}
-        <VersionSelect onChange={() => update({ segment_id: "" })} />
-        <Select
-          label="Cụm"
-          value={filters.segment_id ?? ""}
+      <div className="panel filters">
+        <SegmentFilter
+          segments={current?.segments ?? []}
+          value={filters.segment_id}
           onChange={(value) => update({ segment_id: value })}
         >
-          <option value="">Tất cả</option>
-          {current?.segments.map((item) => (
-            <option key={item.segment_id} value={item.segment_id}>
-              {segmentLabel(item.segment_id, item.name)}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label="Kênh"
-          value={filters.channel ?? ""}
-          onChange={(value) => update({ channel: value })}
-        >
-          <option value="">Tất cả</option>
-          {options(CHANNELS)}
-        </Select>
-        <Select
-          label="Vùng"
-          value={filters.region ?? ""}
-          onChange={(value) => update({ region: value })}
-        >
-          <option value="">Tất cả</option>
-          {options(REGIONS)}
-        </Select>
-        <button type="button" disabled={`${search}` === ""} onClick={() => setSearch({})}>
-          Xóa bộ lọc
-        </button>
+          {search.size > 0 && (
+            <button type="button" className="quiet" onClick={() => setSearch({})}>
+              <X size={18} aria-hidden="true" />
+              Xóa bộ lọc
+            </button>
+          )}
+        </SegmentFilter>
+        <CustomerLookup />
+        {labelFilter("channel", "Kênh", CHANNELS)}
+        {labelFilter("region", "Vùng", REGIONS)}
+        {/* Mã cụm của phiên bản khác mang nghĩa khác, nên bỏ bộ lọc cụm khi đổi phiên bản. */}
+        <VersionSelect onChange={() => update({ segment_id: "" })} />
       </div>
       {actionError && <ErrorBox error={actionError} />}
-      <p role="status" className="message">
-        {message}
-      </p>
+      <SuccessMessage>{message}</SuccessMessage>
       <AsyncView query={query}>
         {(data) =>
           data.total === 0 ? (
-            <Empty>Không có khách nào khớp bộ lọc.</Empty>
+            <Empty>
+              <p>Không có khách nào khớp bộ lọc.</p>
+            </Empty>
           ) : (
             <>
               <div className="table-scroll panel">
-                <table>
-                  <caption>Chi tiêu theo đơn vị tiền tệ của nguồn. Bấm tên cột để sắp xếp.</caption>
+                <table className="customers">
+                  <caption>Bấm tên cột để sắp xếp. Chi tiêu theo đơn vị tiền tệ của nguồn.</caption>
                   <thead>
                     <tr>
                       <SortHeader column="id" label="Khách" filters={filters} onSort={update} />
@@ -164,12 +217,11 @@ export default function CustomersPage() {
                           key={key}
                           column={key}
                           label={label}
+                          className={columnClass(key)}
                           filters={filters}
                           onSort={update}
                         />
                       ))}
-                      <th scope="col">Kênh</th>
-                      <th scope="col">Vùng</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -177,6 +229,7 @@ export default function CustomersPage() {
                       <tr key={item.id}>
                         <th scope="row">
                           <Link to={`/customers/${item.id}`}>Khách {item.id}</Link>
+                          <small className="wide-only">{describePlace(item)}</small>
                         </th>
                         <td>
                           {item.assignment ? (
@@ -184,28 +237,23 @@ export default function CustomersPage() {
                               id={item.assignment.segment_id}
                               name={item.assignment.segment_name}
                             />
+                          ) : canAssign ? (
+                            <AssignButton
+                              customerId={item.id}
+                              onDone={handleAssigned}
+                              onError={setActionError}
+                            >
+                              Gán cụm
+                            </AssignButton>
                           ) : (
-                            <span className="unassigned">
-                              Chưa gán
-                              {canAssign && (
-                                <AssignButton
-                                  customerId={item.id}
-                                  onDone={handleAssigned}
-                                  onError={setActionError}
-                                >
-                                  Gán cụm
-                                </AssignButton>
-                              )}
-                            </span>
+                            "Chưa gán"
                           )}
                         </td>
                         {COLUMNS.map(({ key }) => (
-                          <td key={key} className="number">
+                          <td key={key} className={columnClass(key)}>
                             {formatNumber(item[key])}
                           </td>
                         ))}
-                        <td>{CHANNELS[item.channel] ?? "–"}</td>
-                        <td>{REGIONS[item.region] ?? "–"}</td>
                       </tr>
                     ))}
                   </tbody>
