@@ -32,6 +32,17 @@ uv run python main.py
 
 Nhấn `Ctrl+C` để dừng cả hai. Khi chưa có mô hình, giao diện báo "Chưa có phiên bản mô hình hoạt động", đây là trạng thái đúng.
 
+## Chạy thử với dữ liệu giả
+
+Dùng khi chưa có dữ liệu và mô hình thật.
+
+```powershell
+uv run python -m scripts.setup_demo
+uv run python main.py --demo
+```
+
+Dữ liệu giả nằm trong một database riêng có đuôi `_demo`, database chính không bị đụng tới. Chạy lại `setup_demo` sẽ tạo lại dữ liệu demo từ đầu. Không dùng số liệu demo trong báo cáo.
+
 ## Kiểm thử
 
 ```powershell

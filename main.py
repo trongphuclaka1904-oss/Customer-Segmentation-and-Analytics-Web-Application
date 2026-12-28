@@ -1,9 +1,13 @@
 """Chạy backend và frontend ở máy cá nhân: uv run python main.py
 
+Thêm --demo để dùng dữ liệu và mô hình giả trong database demo riêng.
 Không tự chạy migration, nhập dữ liệu hay huấn luyện. Xem README.md.
 """
 
+import argparse
+import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -14,9 +18,17 @@ from backend.app.config import ROOT_DIR, get_settings
 
 FRONTEND_DIR = ROOT_DIR / "frontend"
 VITE = FRONTEND_DIR / "node_modules" / "vite" / "bin" / "vite.js"
+FRONTEND_PORT = 5173  # Khớp với frontend/vite.config.js
 
 
-def build_commands() -> list[tuple[str, list[str], str]]:
+def check_port(port: int) -> None:
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        if probe.connect_ex(("127.0.0.1", port)) == 0:
+            sys.exit(f"Cổng {port} đang bận. Có thể ứng dụng đã chạy ở một cửa sổ khác.")
+
+
+def build_commands(demo: bool) -> list[tuple[str, list[str], str]]:
     try:
         settings = get_settings()
     except ValidationError as error:
@@ -28,7 +40,10 @@ def build_commands() -> list[tuple[str, list[str], str]]:
     if not VITE.exists():
         sys.exit("Chưa cài thư viện giao diện. Hãy chạy: npm install --prefix frontend")
 
-    backend = [sys.executable, "-m", "uvicorn", "backend.app.main:app"]
+    for port in (settings.api_port, FRONTEND_PORT):
+        check_port(port)
+
+    backend = [sys.executable, "-m", "uvicorn", "backend.demo:app" if demo else "backend.app.main:app"]
     backend += ["--host", settings.api_host, "--port", str(settings.api_port)]
     # Gọi thẳng node thay vì npm để khi dừng không còn tiến trình con bị bỏ lại trên Windows.
     return [
@@ -38,10 +53,22 @@ def build_commands() -> list[tuple[str, list[str], str]]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Chạy ứng dụng ở máy cá nhân")
+    parser.add_argument("--demo", action="store_true", help="dùng dữ liệu và mô hình giả")
+    demo = parser.parse_args().demo
+    commands = build_commands(demo)
+    environment = dict(os.environ)
+    if demo:
+        from scripts.setup_demo import demo_environment
+
+        environment |= demo_environment()
+        print("CHẾ ĐỘ DEMO: dữ liệu và mô hình đều là giả.")
+
     processes: list[tuple[str, subprocess.Popen]] = []
     try:
-        for name, command, folder in build_commands():
-            processes.append((name, subprocess.Popen(command, cwd=folder)))
+        for name, command, folder in commands:
+            process = subprocess.Popen(command, cwd=folder, env=environment)
+            processes.append((name, process))
         while True:
             for name, process in processes:
                 if process.poll() is not None:

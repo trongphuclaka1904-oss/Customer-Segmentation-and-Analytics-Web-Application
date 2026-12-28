@@ -25,13 +25,19 @@ def test_ready_without_active_model(client, session):
     assert response.json()["fields"] == {"database": "ok", "model": "missing"}
 
 
-def test_ready_with_active_model(client, session):
-    row = ModelVersion(version="v1", k=3, artifact_key="v1", model_metadata={}, is_active=True)
-    session.add(row)
-    session.flush()
+def test_ready_with_active_model(client, factory):
+    factory.version("v1", active=True)
     response = client.get("/ready")
     assert response.status_code == 200
     assert response.json() == {"status": "ready", "model_version": "v1"}
+
+
+def test_ready_when_package_is_missing(client, factory):
+    factory.version("v1", active=True)
+    (factory.model_dir / "v1" / "model.joblib").unlink()
+    response = client.get("/ready")
+    assert response.status_code == 503
+    assert response.json()["fields"] == {"database": "ok", "model": "unavailable"}
 
 
 def test_ready_before_migration(client, session):

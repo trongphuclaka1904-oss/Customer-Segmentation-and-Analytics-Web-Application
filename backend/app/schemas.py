@@ -1,6 +1,9 @@
 """Hợp đồng JSON của API."""
 
-from pydantic import BaseModel
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class HealthResponse(BaseModel):
@@ -18,3 +21,171 @@ class ErrorResponse(BaseModel):
     code: str
     message: str
     fields: dict[str, str] = {}
+
+
+# --- Tham số truy vấn ---
+
+VersionName = Annotated[str, Field(max_length=100, pattern=r"^[A-Za-z0-9._-]+$")]
+
+
+class VersionQuery(BaseModel):
+    # Gõ sai tên bộ lọc phải báo lỗi, nếu không người dùng sẽ tưởng dữ liệu đã được lọc.
+    model_config = ConfigDict(extra="forbid", protected_namespaces=())
+
+    model_version: VersionName | None = Field(None, description="Bỏ trống để dùng bản hoạt động")
+
+
+class PageQuery(VersionQuery):
+    page: int = Field(1, ge=1, le=1_000_000)
+    page_size: int = Field(20, ge=1, le=100)
+
+
+class CustomerFilter(VersionQuery):
+    segment_id: int | None = Field(None, ge=0, le=1000)
+    channel: int | None = Field(None, ge=1, le=2)
+    region: int | None = Field(None, ge=1, le=3)
+    sort: Literal[
+        "id", "total_spend", "fresh", "milk", "grocery", "frozen", "detergents_paper", "delicassen"
+    ] = "id"
+    order: Literal["asc", "desc"] = "asc"
+
+
+class CustomerQuery(CustomerFilter, PageQuery):
+    pass
+
+
+# --- Phản hồi ---
+
+
+class Response(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+
+class Spend(Response):
+    """Sáu khoản chi theo đơn vị tiền tệ của nguồn."""
+
+    fresh: float
+    milk: float
+    grocery: float
+    frozen: float
+    detergents_paper: float
+    delicassen: float
+
+
+class Assignment(Response):
+    segment_id: int
+    segment_name: str | None
+    model_version: str
+    assigned_at: datetime
+
+
+class Customer(Response):
+    id: int
+    fresh: int
+    milk: int
+    grocery: int
+    frozen: int
+    detergents_paper: int
+    delicassen: int
+    total_spend: int
+    channel: int | None
+    region: int | None
+    created_at: datetime
+    assignment: Assignment | None
+
+
+class CustomerPage(Response):
+    items: list[Customer]
+    total: int
+    page: int
+    page_size: int
+    model_version: str | None
+
+
+class SegmentComparison(Response):
+    segment_median: Spend
+    overall_median: Spend
+
+
+class CustomerDetail(Customer):
+    comparison: SegmentComparison | None = Field(description="null khi khách chưa được gán")
+    distance_to_center: float | None = Field(description="null khi chưa gán hoặc thiếu gói mô hình")
+    is_unusual: bool | None = Field(description="Khoảng cách vượt ngưỡng của mô hình")
+    history: list[Assignment] = Field(description="Tối đa 20 lượt gần nhất, mọi phiên bản")
+    history_total: int
+
+
+class SegmentSummary(Response):
+    segment_id: int
+    name: str | None
+    description: str | None
+    count: int
+    share: float | None
+    spend_share: float | None
+    mean_spend: Spend | None
+    median_spend: Spend | None
+
+
+class SegmentsSummary(Response):
+    model_version: str
+    k: int
+    assigned_customer_count: int
+    overall_mean: Spend | None
+    overall_median: Spend | None
+    segments: list[SegmentSummary]
+
+
+class Point(Response):
+    customer_id: int
+    segment_id: int
+    pc1: float
+    pc2: float
+
+
+class Visualization(Response):
+    model_version: str
+    explained_variance_ratio: list[float]
+    points: list[Point]
+
+
+class HistoryItem(Assignment):
+    id: int
+    customer_id: int
+
+
+class HistoryPage(Response):
+    items: list[HistoryItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class SegmentLabel(Response):
+    segment_id: int
+    name: str
+    description: str
+
+
+class EvaluationRow(Response):
+    preprocessing: str
+    k: int
+    silhouette: float
+    inertia: float
+    sizes: list[int]
+    stability_ari: float
+
+
+class ModelVersionInfo(Response):
+    version: str
+    k: int
+    is_active: bool
+    created_at: datetime
+    seed: int
+    n_samples: int
+    explained_variance_ratio: list[float]
+    segments: list[SegmentLabel]
+    evaluation: list[EvaluationRow]
+
+
+class ModelVersionList(Response):
+    items: list[ModelVersionInfo]

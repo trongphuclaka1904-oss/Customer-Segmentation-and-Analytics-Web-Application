@@ -5,13 +5,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from backend.app.db import get_session
-from backend.app.models import ModelVersion
+from backend.app.errors import ApiError
 from backend.app.schemas import ErrorResponse, HealthResponse, ReadyResponse
+from backend.app.services.model_registry import find_version, load_package
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["health"])
@@ -32,7 +32,7 @@ def _not_ready(message: str, **fields: str) -> JSONResponse:
 def ready(session: Annotated[Session, Depends(get_session)]):
     """Cho biết đã đủ điều kiện gán cụm chưa."""
     try:
-        version = session.scalar(select(ModelVersion.version).where(ModelVersion.is_active))
+        version = find_version(session, None)
     except OperationalError:
         # Chi tiết chỉ ghi ở máy chủ, không gửi địa chỉ database ra ngoài.
         logger.exception("Không kết nối được database")
@@ -42,4 +42,8 @@ def ready(session: Annotated[Session, Depends(get_session)]):
         return _not_ready("Database chưa có bảng, hãy chạy migration.", database="not_migrated")
     if version is None:
         return _not_ready("Chưa có phiên bản mô hình hoạt động.", database="ok", model="missing")
-    return ReadyResponse(status="ready", model_version=version)
+    try:
+        load_package(version)
+    except ApiError as error:
+        return _not_ready(error.body.message, database="ok", model="unavailable")
+    return ReadyResponse(status="ready", model_version=version.version)

@@ -10,8 +10,13 @@ from backend.app.config import get_settings
 
 
 def build_engine(url: str) -> Engine:
-    # connect_timeout ngắn để API báo lỗi sớm thay vì treo khi database không chạy.
-    return create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 3})
+    connect_args = {
+        # Ngắn để API báo lỗi sớm thay vì treo khi database không chạy.
+        "connect_timeout": 3,
+        # Luôn trả thời gian theo UTC, không phụ thuộc múi giờ của máy chủ PostgreSQL.
+        "options": "-c timezone=UTC",
+    }
+    return create_engine(url, pool_pre_ping=True, connect_args=connect_args)
 
 
 @lru_cache

@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from backend.app.config import ROOT_DIR, get_settings
 from backend.app.db import build_engine, get_session
 from backend.app.main import app
+from backend.tests import fake_model
+from backend.tests.factories import Factory
 
 
 @pytest.fixture(scope="session")
@@ -56,3 +58,11 @@ def client(session: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def factory(session: Session, tmp_path, monkeypatch) -> Factory:
+    """Tạo dữ liệu mẫu, dùng gói và hàm ML giả trong thư mục tạm."""
+    monkeypatch.setattr(get_settings(), "model_dir", tmp_path)
+    fake_model.install(monkeypatch)
+    return Factory(session, tmp_path)

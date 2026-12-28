@@ -3,8 +3,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.api import health
+from backend.app.api import customers, health, history, models, segments
 from backend.app.config import get_settings
+from backend.app.errors import register_error_handlers
 
 
 def create_app() -> FastAPI:
@@ -15,7 +16,9 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type", "Idempotency-Key"],
     )
-    app.include_router(health.router)
+    register_error_handlers(app)
+    for module in (health, customers, segments, history, models):
+        app.include_router(module.router)
     return app
 
 
