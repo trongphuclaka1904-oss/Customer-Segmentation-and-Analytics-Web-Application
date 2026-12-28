@@ -1,7 +1,7 @@
 # Hướng dẫn dự án: Customer Segmentation and Analytics
 
 **Topic 7 · Nguyễn Tuấn Vỹ · Nguyễn Hoàng Trọng Phúc**
-Cập nhật: 2026-12-28 · Trạng thái: xong bước 1, hai người làm song song
+Cập nhật: 2026-12-28 · Trạng thái: xong mã của bước 1
 
 Đây là nơi bắt đầu khi làm việc với dự án. File ghi định hướng, cấu trúc, quy tắc và thứ tự triển khai cho giai đoạn cuối kỳ.
 
@@ -220,7 +220,7 @@ Hai người làm độc lập từ đầu đến cuối và **chỉ merge ở b
 | | Nguyễn Tuấn Vỹ | Nguyễn Hoàng Trọng Phúc |
 |---|---|---|
 | Vai trò | Dữ liệu, mô hình, phân tích | Database, API, giao diện |
-| Nhánh | `feature/ml` | `feature/app` |
+| Nhánh | `main` | `Phúc` |
 | Thư mục | `ml/`, `data/`, `docs/analysis/` | `backend/`, `frontend/`, `main.py` |
 | Script | `import_customers.py`, `train_model.py` | `setup_db.py`, `activate_model.py` |
 | Tài liệu | `docs/ai-log-vy.md`, slide phần dữ liệu và mô hình, kịch bản demo | `docs/ai-log-phuc.md`, `README.md`, slide phần hệ thống |
@@ -269,11 +269,11 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 - [x] Bảng SQLAlchemy, migration và lệnh thiết lập database
 - [x] Chữ ký hàm khớp nối
 - [x] Bộ kiểm tra khớp nối và gói giả
-- [x] Hai nhánh `feature/ml` và `feature/app` cùng xuất phát từ khung này
+- [ ] Đưa khung này vào `main` để Vỹ có sẵn `ml/` và bộ kiểm tra
 
 **Bước 2. Làm song song, độc lập hoàn toàn**
 
-*Vỹ, trên `feature/ml`:*
+*Vỹ, trên `main`:*
 
 - [ ] `ml/dataset.py`, `import_customers.py`: nhập hai lần liên tiếp vẫn đúng 440 khách
 - [ ] EDA: phân bố, tương quan, ngoại lệ
@@ -284,7 +284,7 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 - [ ] Slide phần dữ liệu và mô hình, nhật ký AI
 - [ ] Xong khi: bộ kiểm tra khớp nối báo đạt, và gói tải lại cho đúng nhãn cũ của 440 khách
 
-*Phúc, trên `feature/app`:*
+*Phúc, trên nhánh `Phúc`:*
 
 - [ ] Các endpoint ở mục 6, gán cụm, idempotency, `activate_model.py`
 - [ ] Bảy màn hình ở mục 7
@@ -294,7 +294,7 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 
 **Bước 3. Merge, kiểm thử và tinh chỉnh** (cả hai, bước cuối cùng)
 
-- [ ] Gộp `feature/ml` rồi `feature/app` vào `main`
+- [ ] Gộp nhánh `Phúc` vào `main`
 - [ ] Chạy lần lượt nhập dữ liệu, huấn luyện, kích hoạt, mở ứng dụng
 - [ ] Nhãn do API trả về khớp nhãn lúc huấn luyện cho cả 440 khách
 - [ ] Tổng số khách và số liệu từng cụm khớp giữa báo cáo của Vỹ và mọi màn hình
@@ -322,7 +322,7 @@ Khi thiếu thời gian, cắt theo thứ tự: phần mở rộng, xuất CSV, 
 
 **Git**
 
-- Hai nhánh chính là `feature/ml` và `feature/app`. Đẩy lên GitHub thường xuyên để không mất bài, gộp vào `main` ở bước 3.
+- Chỉ có hai nhánh: `main` và `Phúc`, không tạo thêm. Đẩy lên GitHub thường xuyên để không mất bài, gộp `Phúc` vào `main` ở bước 3.
 - `main` luôn chạy được.
 - Commit nói rõ thay đổi, ví dụ `Thêm kiểm tra khoản chi âm khi nhập`. Tránh commit chỉ có dấu `.`.
 - Không commit `.env`, `ml/artifacts/`, `node_modules/`, `.venv/` hoặc các bản sao lưu slide.
