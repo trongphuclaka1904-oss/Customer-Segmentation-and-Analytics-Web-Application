@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { getReady } from "./api/client.js";
 
-// Trang tạm để kiểm tra kết nối. Các màn hình thật được thêm ở bước 4.
+// Trang tạm để kiểm tra kết nối. Các màn hình thật được thêm ở bước 2.
 export default function App() {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ status: "loading" });

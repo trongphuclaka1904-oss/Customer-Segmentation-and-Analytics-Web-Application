@@ -13,24 +13,13 @@ uv sync
 npm install --prefix frontend
 ```
 
-**2. Tạo hai database.** Phải dùng UTF8 để lưu được tên cụm tiếng Việt.
+**2. Thiết lập database**
 
 ```powershell
-createdb -h 127.0.0.1 -U postgres --encoding=UTF8 --template=template0 customer_segmentation
-createdb -h 127.0.0.1 -U postgres --encoding=UTF8 --template=template0 customer_segmentation_test
+uv run python -m scripts.setup_db
 ```
 
-**3. Tạo `.env`** rồi thay `YOUR_PASSWORD` ở cả hai dòng. Không commit tệp này.
-
-```powershell
-Copy-Item .env.example .env
-```
-
-**4. Tạo bảng**
-
-```powershell
-uv run alembic upgrade head
-```
+Lệnh này hỏi mật khẩu PostgreSQL một lần, rồi tạo `.env`, hai database và các bảng. Chạy lại vẫn an toàn, dữ liệu có sẵn được giữ nguyên. Nếu tài khoản không phải `postgres` hoặc cổng không phải 5432, hãy sao chép `.env.example` thành `.env` và sửa trước khi chạy. Không commit `.env`.
 
 ## Chạy ứng dụng
 

@@ -1,7 +1,7 @@
 # Hướng dẫn dự án: Customer Segmentation and Analytics
 
 **Topic 7 · Nguyễn Tuấn Vỹ · Nguyễn Hoàng Trọng Phúc**
-Cập nhật: 2026-12-28 · Trạng thái: đang làm bước 1, đã có khung dự án và database
+Cập nhật: 2026-12-28 · Trạng thái: xong mã của bước 1, chuẩn bị tách hai nhánh
 
 Đây là nơi bắt đầu khi làm việc với dự án. File ghi định hướng, cấu trúc, quy tắc và thứ tự triển khai cho giai đoạn cuối kỳ.
 
@@ -30,7 +30,7 @@ Luồng chính: Tổng quan → chọn cụm → danh sách khách của cụm �
 | 3 | `ml/` không truy cập database | Tránh `ml` và `backend` phụ thuộc vòng vào nhau | Áp dụng |
 | 4 | Kích hoạt phiên bản mới thì gán lại toàn bộ khách | Khách nhập từ form không bị mất nhãn | Áp dụng |
 | 5 | Giữ React, Alembic, `api/` và `services/` | Đã thống nhất ở giữa kỳ, phù hợp quy mô | Áp dụng |
-| 6 | Vỹ làm thêm hai màn hình Phân tích cụm và Mô hình | Cân lại khối lượng, người làm mô hình trình bày kết quả của mình | Đề xuất, chờ Vỹ xác nhận |
+| 6 | Mỗi file chỉ có một chủ, hai phần làm độc lập rồi ghép ở cuối | Không ai phải chờ hoặc sửa file của người kia | Đề xuất, chờ Vỹ xác nhận |
 
 Khi đổi một quyết định, sửa bảng này trong cùng commit với phần mã liên quan.
 
@@ -72,7 +72,7 @@ ARI là mức trùng khớp trung bình qua 100 lần lấy mẫu lại, 1 là t
 3. Trước khi đóng gói, đánh số cụm theo tổng chi trung vị giảm dần. Mã cụm nhờ vậy không phụ thuộc thứ tự ngẫu nhiên của K-Means.
 4. Không `fit` trong request. Chỉ `transform` và `predict`.
 5. Backend đối chiếu mã băm và phiên bản thư viện trước khi tải gói. Không tải gói joblib từ nguồn ngoài, vì tệp joblib có thể chạy mã tùy ý.
-6. Đặt tên cụm sau khi đọc thống kê. Tên lưu trong `metadata` của phiên bản và không dùng từ như "VIP".
+6. Đặt tên cụm sau khi đọc thống kê. Tên lưu trong `metadata.json` của gói và không dùng từ như "VIP".
 7. Đánh dấu khách bất thường khi khoảng cách tới tâm vượt phân vị 99 của lô huấn luyện. Khách vẫn được gán cụm, kèm cảnh báo.
 
 ## 4. Cấu trúc thư mục
@@ -96,7 +96,6 @@ backend/
       health.py  customers.py  cluster.py
       segments.py  history.py  models.py
     services/                  Toàn bộ nghiệp vụ và giao dịch
-      importer.py              Kiểm tra và nạp dữ liệu
       assignments.py           Gán cụm
       model_registry.py        Đăng ký, tải, kích hoạt phiên bản
       analytics.py             Thống kê và tọa độ PCA
@@ -108,13 +107,19 @@ frontend/
     pages/  components/  styles/
     api/                       Nơi duy nhất gọi HTTP
 ml/                            Chỉ tính toán, không biết database
-  feature_schema.py  train.py  profiling.py  inference.py
-  artifacts/                   Gói mô hình, không commit
+  feature_schema.py            Thứ tự sáu đặc trưng, đã khóa
+  dataset.py                   Đọc và kiểm tra CSV
+  train.py  profiling.py  inference.py
+  artifacts/<version>/         model.joblib và metadata.json, không commit
+  tests/
 scripts/                       Lệnh mỏng, gọi backend và ml
-  import_customers.py
-  train_model.py               Tạo phiên bản, chưa kích hoạt
-  activate_model.py            Đặt tên cụm, gán lại và kích hoạt
-docs/                          EDA, kiểm thử, nhật ký AI
+  setup_db.py                  Tạo .env, hai database và bảng
+  import_customers.py          Nạp CSV vào database
+  train_model.py               Đọc database, xuất gói ra ml/artifacts/
+  activate_model.py            Đăng ký gói, gán lại khách và kích hoạt
+docs/
+  analysis/                    EDA và kết quả chọn K
+  ai-log-vy.md  ai-log-phuc.md
 Midterm-Submission/  work/     Hồ sơ giữa kỳ
 ```
 
@@ -148,8 +153,7 @@ Trình tự chạy lần đầu, **sẽ dùng được sau khi hoàn thành các
 ```powershell
 uv sync
 npm install --prefix frontend
-Copy-Item .env.example .env          # rồi điền mật khẩu database
-uv run alembic upgrade head
+uv run python -m scripts.setup_db     # hỏi mật khẩu PostgreSQL
 uv run python -m scripts.import_customers
 uv run python -m scripts.train_model
 uv run python -m scripts.activate_model wholesale-v1
@@ -189,15 +193,15 @@ Quy tắc:
 
 ## 7. Giao diện
 
-| Màn hình | Câu hỏi cần trả lời | Phụ trách |
-|---|---|---|
-| Tổng quan | Có những nhóm nào, nhóm nào đóng góp nhiều chi tiêu? | Phúc |
-| Phân tích cụm | Các nhóm khác nhau ở nhóm hàng nào? | Vỹ |
-| Khách hàng | Ai thuộc nhóm này? | Phúc |
-| Chi tiết khách | Vì sao khách này thuộc nhóm này? | Phúc |
-| Thêm khách hàng | Khách mới thuộc nhóm nào, có gì bất thường? | Phúc |
-| Lịch sử | Khách được gán khi nào, bằng phiên bản nào? | Phúc |
-| Mô hình | Vì sao chọn K này? | Vỹ |
+| Màn hình | Câu hỏi cần trả lời |
+|---|---|
+| Tổng quan | Có những nhóm nào, nhóm nào đóng góp nhiều chi tiêu? |
+| Phân tích cụm | Các nhóm khác nhau ở nhóm hàng nào? |
+| Khách hàng | Ai thuộc nhóm này? |
+| Chi tiết khách | Vì sao khách này thuộc nhóm này? |
+| Thêm khách hàng | Khách mới thuộc nhóm nào, có gì bất thường? |
+| Lịch sử | Khách được gán khi nào, bằng phiên bản nào? |
+| Mô hình | Vì sao chọn K này? |
 
 - Màu cụm cố định trên mọi màn hình: cụm 0 `#0072B2`, cụm 1 `#D55E00`, cụm 2 `#009E73`. Luôn kèm tên cụm, không chỉ dựa vào màu.
 - Số liệu mặc định là trung vị, trung bình để ở phần chi tiết.
@@ -208,65 +212,94 @@ Quy tắc:
 
 ## 8. Phân công và thứ tự triển khai
 
-### Phân công
+### Nguyên tắc
 
-| Mảng | Nguyễn Tuấn Vỹ | Nguyễn Hoàng Trọng Phúc |
+Mỗi file có đúng một chủ. Cần đổi file của người kia thì nhắn chủ của file, không tự sửa.
+
+| | Nguyễn Tuấn Vỹ | Nguyễn Hoàng Trọng Phúc |
 |---|---|---|
-| Nền móng | `importer.py`, `import_customers.py` | Khung dự án, bảng, migration |
-| Mô hình | EDA, thử K, huấn luyện, hồ sơ và tên cụm, toàn bộ `ml/`, `train_model.py` | `model_registry.py`, `activate_model.py` |
-| API | Đối chiếu số liệu thống kê và tọa độ PCA | Toàn bộ endpoint, giao dịch, idempotency |
-| Giao diện | Phân tích cụm, Mô hình | Khung giao diện, kiểu dùng chung và năm màn hình còn lại |
-| Phần mở rộng | Phép tính trong `ml/` | API và giao diện |
-| Kiểm thử | Nhập dữ liệu, `ml/`, hai màn hình của mình | Database, API, năm màn hình của mình |
+| Vai trò | Dữ liệu, mô hình, phân tích | Database, API, giao diện |
+| Nhánh | `feature/ml` | `feature/app` |
+| Thư mục | `ml/`, `data/`, `docs/analysis/` | `backend/`, `frontend/`, `main.py` |
+| Script | `import_customers.py`, `train_model.py` | `setup_db.py`, `activate_model.py` |
+| Tài liệu | `docs/ai-log-vy.md`, slide phần dữ liệu và mô hình, kịch bản demo | `docs/ai-log-phuc.md`, `README.md`, slide phần hệ thống |
 
-Hai chỗ phải chờ nhau:
+Các file đã khóa, chỉ đổi khi cả hai đồng ý: `ml/feature_schema.py`, `backend/app/models.py` và migration, `pyproject.toml`, `uv.lock`, file này.
 
-- Vỹ cần bảng `customers` để nhập dữ liệu. Trong lúc chờ, làm EDA và thử K trên CSV.
-- Phúc cần gói mô hình để làm phần gán cụm. Vỹ giao sớm một gói tạm đúng định dạng, gói chính thức thay vào sau.
+### Khớp nối giữa hai phần
 
-Phúc dựng khung dự án và gộp vào `main` trước, để hai người không cùng tạo khung rồi xung đột.
+Hai phần chỉ gặp nhau ở hai chỗ. Giữ đúng hai chỗ này thì khi ghép không phải sửa nhiều.
+
+**1. Gói mô hình** Vỹ xuất ra `ml/artifacts/<version>/`:
+
+- `model.joblib`: dict gồm `preprocess` (Pipeline log rồi chuẩn hóa), `kmeans`, `pca`
+- `metadata.json`:
+
+| Khóa | Nội dung |
+|---|---|
+| `version`, `k`, `seed`, `n_samples` | Thông tin lần huấn luyện |
+| `features` | Sáu tên theo `FEATURES` |
+| `source_hash`, `artifact_sha256` | Mã băm của CSV và của `model.joblib` |
+| `library_versions` | Phiên bản `scikit-learn`, `numpy`, `joblib` |
+| `explained_variance_ratio` | Hai số cho PC1 và PC2 |
+| `distance_threshold` | Vượt ngưỡng này thì cảnh báo khách bất thường |
+| `segments` | Mỗi cụm có `segment_id`, `name`, `description` |
+| `evaluation` | Mỗi dòng có `preprocessing`, `k`, `silhouette`, `inertia`, `sizes`, `stability_ari` |
+
+**2. Các hàm backend gọi**, chữ ký đã có sẵn trong `ml/inference.py` và `ml/profiling.py`:
+
+- `assign(package, X)` trả mã cụm và khoảng cách tới tâm
+- `project(package, X)` trả tọa độ PC1, PC2
+- `summarize(X, segment_ids, k)` trả thống kê từng cụm
+
+Trong lúc làm riêng, Phúc kiểm thử bằng hàm và gói giả trong `backend/tests/`. Vỹ không cần chạy backend hay frontend.
 
 ### Các bước
 
-Mỗi bước chỉ xong khi đạt điều kiện ở cuối.
+**Bước 1. Nền móng** (đã xong phần mã)
 
-**Bước 1. Nền móng** (Phúc làm khung và database, Vỹ làm nhập dữ liệu)
+- [x] Khung thư mục, thư viện, cấu hình
+- [x] Bảng SQLAlchemy, migration và lệnh thiết lập database
+- [x] Chữ ký hàm khớp nối
+- [ ] Gộp vào `main`, hai người tạo nhánh riêng từ đó
 
-- [x] Khung thư mục, `pyproject.toml`, `.env.example`, `.gitignore`, `.gitattributes`
-- [x] Bảng SQLAlchemy và migration đầu tiên
-- [ ] `importer.py` và `import_customers.py`
-- [ ] Xong khi: nhập hai lần liên tiếp vẫn đúng 440 khách
+**Bước 2. Làm song song, không ai chờ ai**
 
-**Bước 2. Dữ liệu và mô hình** (Vỹ)
+*Vỹ, trên `feature/ml`:*
 
+- [ ] `ml/dataset.py`, `import_customers.py`: nhập hai lần liên tiếp vẫn đúng 440 khách
 - [ ] EDA: phân bố, tương quan, ngoại lệ
 - [ ] Bảng K từ 2 đến 8, có và không có `log1p`, kèm độ ổn định
-- [ ] Gói tạm đúng định dạng, giao cho Phúc
-- [ ] Gói mô hình chính thức, hồ sơ cụm, tên cụm
-- [ ] Cả hai xác nhận quyết định 1 và 2
-- [ ] Xong khi: tải lại gói cho đúng nhãn đã lưu của cả 440 khách
+- [ ] `train.py`, `profiling.py`, `inference.py` và `train_model.py`
+- [ ] Hồ sơ cụm, tên cụm, chốt quyết định 1 và 2
+- [ ] Xong khi: gói tải lại cho đúng nhãn cũ của 440 khách và có đủ các khóa ở bảng trên
 
-**Bước 3. API** (Phúc)
+*Phúc, trên `feature/app`:*
 
-- [ ] Các endpoint ở mục 6 và kiểm thử
-- [ ] Xong khi: các ca API ở [tài liệu 03, mục 9](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md#9-kiểm-thử-và-kế-hoạch-đến-cuối-kỳ) đều đạt
+- [ ] Các endpoint ở mục 6, gán cụm, idempotency, `activate_model.py`
+- [ ] Bảy màn hình ở mục 7
+- [ ] Xong khi: các ca API ở [tài liệu 03, mục 9](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md#9-kiểm-thử-và-kế-hoạch-đến-cuối-kỳ) đạt với gói giả, và giao diện đi trọn từ form đến lịch sử
 
-**Bước 4. Giao diện** (cả hai)
+**Bước 3. Ghép** (cả hai)
 
-- [ ] Phúc: khung giao diện, kiểu dùng chung, năm màn hình
-- [ ] Vỹ: Phân tích cụm và Mô hình
-- [ ] Xong khi: một khách đi trọn từ form đến lịch sử, và tổng số khách khớp trên mọi màn hình
+- [ ] Gộp `feature/ml` rồi `feature/app` vào `main`
+- [ ] Chạy lần lượt nhập dữ liệu, huấn luyện, kích hoạt, mở ứng dụng
+- [ ] Nhãn do API trả về khớp nhãn lúc huấn luyện cho cả 440 khách
+- [ ] Tổng số khách và số liệu từng cụm khớp giữa báo cáo của Vỹ và mọi màn hình
+- [ ] Ghi lỗi vào một danh sách, chủ của file nào sửa file đó
 
-**Bước 5. Phần mở rộng** (Vỹ làm phép tính, Phúc làm API và giao diện)
+Nên thử ghép sớm một lần: khi Vỹ có gói chạy được đầu tiên, dù chưa chốt K, gửi thư mục gói và nhánh cho Phúc chạy thử. Việc này không ai phải sửa file của ai, và phát hiện sai định dạng sớm thay vì sát hạn nộp.
 
-Chỉ bắt đầu khi bước 4 đã xong. Làm theo thứ tự, thiếu thời gian thì dừng ở ý nào cũng được.
+**Bước 4. Phần mở rộng** (Vỹ làm phép tính trong `ml/`, Phúc làm API và giao diện)
+
+Chỉ bắt đầu khi bước 3 đã xong. Làm theo thứ tự, thiếu thời gian thì dừng ở ý nào cũng được.
 
 - [ ] **Giải thích lý do gán cụm.** Lấy bình phương khoảng cách tới tâm gần thứ hai trừ bình phương khoảng cách tới tâm gần nhất, rồi tách theo sáu nhóm hàng. Nhóm hàng có giá trị lớn nhất là lý do chính. Hiển thị ở màn hình Chi tiết khách.
 - [ ] **Thử thay đổi chi tiêu.** Người dùng đổi sáu khoản chi và xem cụm dự kiến, qua `POST /cluster/preview`. Không ghi gì vào database.
 - [ ] **Đánh dấu khách ở ranh giới.** So khoảng cách tới hai tâm gần nhất, gần bằng nhau thì ghi "chưa rõ nhóm". Vỹ chọn ngưỡng dựa trên số liệu. Khi chạy thử K = 3, có 22/440 khách có Silhouette âm.
 - [ ] Xong khi: tổng phần đóng góp của sáu nhóm hàng khớp hiệu bình phương khoảng cách, và gọi thử không làm thay đổi database
 
-**Bước 6. Hoàn thiện** (cả hai)
+**Bước 5. Hoàn thiện** (cả hai)
 
 - [ ] README, slide, nhật ký AI, kịch bản demo
 - [ ] Xong khi: người còn lại cài được từ đầu trên máy khác chỉ bằng README
@@ -279,14 +312,14 @@ Khi thiếu thời gian, cắt theo thứ tự: phần mở rộng, xuất CSV, 
 
 **Git**
 
-- Mỗi việc một nhánh, ví dụ `feature/import-uci`. Người kia xem trước khi gộp vào `main`.
+- Hai nhánh chính là `feature/ml` và `feature/app`. Đẩy lên GitHub thường xuyên để không mất bài, gộp vào `main` ở bước 3.
 - `main` luôn chạy được.
 - Commit nói rõ thay đổi, ví dụ `Thêm kiểm tra khoản chi âm khi nhập`. Tránh commit chỉ có dấu `.`.
 - Không commit `.env`, `ml/artifacts/`, `node_modules/`, `.venv/` hoặc các bản sao lưu slide.
 
 **Hợp đồng chung**
 
-- Thứ tự đặc trưng, dạng JSON và cấu trúc bảng là phần dùng chung. Báo người kia trước khi đổi, rồi cập nhật file này trong cùng commit.
+- Khớp nối và danh sách file đã khóa nằm ở mục 8. Cả hai đồng ý mới được đổi, rồi cập nhật file này trong cùng commit.
 
 **Kiểm thử**
 
@@ -297,7 +330,7 @@ Khi thiếu thời gian, cắt theo thứ tự: phần mở rộng, xuất CSV, 
 **Số liệu và AI**
 
 - Chỉ công bố số do script của nhóm tạo ra, kèm `model_version`.
-- Ghi prompt quan trọng vào `docs/ai-prompt-log.md`: đã hỏi gì, dùng phần nào, kiểm tra ra sao.
+- Mỗi người ghi prompt quan trọng vào nhật ký AI của mình trong `docs/`: đã hỏi gì, dùng phần nào, kiểm tra ra sao.
 - Người phụ trách phải giải thích được mọi đoạn mã AI viết trong phần của mình.
 - Khi giao việc cho AI, đưa file này trước và yêu cầu làm từng bước ở mục 8.
 
@@ -312,7 +345,7 @@ Khi thiếu thời gian, cắt theo thứ tự: phần mở rộng, xuất CSV, 
 | Huấn luyện chỉ gán nhãn cho lô nguồn | Kích hoạt sẽ gán lại toàn bộ khách |
 | 7 endpoint | 11 endpoint |
 | 5 màn hình | 7 màn hình, thêm Chi tiết khách và Mô hình |
-| Phúc làm toàn bộ giao diện | Vỹ làm hai màn hình, Phúc làm năm màn hình |
+| Hai người cùng bàn giao qua lại nhiều lần | Hai phần độc lập, gặp nhau qua gói mô hình và ba hàm |
 | Chưa có lệnh chạy chung và khóa phiên bản | `main.py`, `uv.lock`, `.python-version` |
 
 Khi thuyết trình cuối kỳ, nên trình bày thay đổi đầu tiên như một phát hiện: nhóm thử theo kế hoạch, thấy cụm chỉ có 2 khách, tìm ra nguyên nhân và sửa.
@@ -322,8 +355,8 @@ Khi thuyết trình cuối kỳ, nên trình bày thay đổi đầu tiên như 
 | Rủi ro | Cách xử lý |
 |---|---|
 | Lần chạy chính thức khác lần chạy thử | Dùng số chính thức, cập nhật mục 2 và 3 |
-| Phần API phải chờ mô hình | Vỹ giao sớm một gói tạm đúng định dạng, Phúc tích hợp trước |
-| Không đủ thời gian cho phần mở rộng | Bỏ bước 5, bản lõi vẫn đáp ứng đề tài |
+| Ghép ở cuối mới lộ lỗi | Khóa khớp nối từ đầu, thử ghép sớm một lần khi có gói đầu tiên |
+| Không đủ thời gian cho phần mở rộng | Bỏ bước 4, bản lõi vẫn đáp ứng đề tài |
 | Lỗi khi demo | Chuẩn bị sẵn database đã nhập, phiên bản đã kích hoạt và video dự phòng |
 | Một người không nắm phần người kia | Sau mỗi bước, người này trình bày lại phần của người kia |
 
