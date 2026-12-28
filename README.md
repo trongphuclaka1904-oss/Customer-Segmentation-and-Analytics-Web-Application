@@ -55,9 +55,10 @@ Lệnh này kiểm tra gói trong `ml/artifacts/wholesale-v1/`, gán lại mọi
 
 ```powershell
 uv run pytest
+npm test --prefix frontend
 ```
 
-Kiểm thử xóa và tạo lại bảng trong `TEST_DATABASE_URL`, nên tên database đó phải kết thúc bằng `_test`.
+Lệnh thứ nhất kiểm thử backend, lệnh thứ hai kiểm thử các hàm tính toán của giao diện. Kiểm thử backend xóa và tạo lại bảng trong `TEST_DATABASE_URL`, nên tên database đó phải kết thúc bằng `_test`.
 
 ## Thay đổi cấu trúc bảng
 

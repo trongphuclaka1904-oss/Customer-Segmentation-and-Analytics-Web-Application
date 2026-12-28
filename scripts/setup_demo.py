@@ -34,6 +34,20 @@ PATTERNS = [
     ([9000, 1600, 2100, 2200, 300, 700], 70),
 ]
 
+# Bảng đánh giá giả để màn hình Mô hình có nhiều giá trị K. Không dùng số liệu này để báo cáo.
+EVALUATION = [
+    {
+        "preprocessing": preprocessing,
+        "k": k,
+        "silhouette": round(best - 0.04 * abs(k - 3), 3),
+        "inertia": round(3000 / k**0.8, 1),
+        "sizes": [150 // k] * k,
+        "stability_ari": round(0.9 - 0.08 * abs(k - 3), 3),
+    }
+    for preprocessing, best in (("demo-a", 0.35), ("demo-b", 0.45))
+    for k in range(2, 9)
+]
+
 
 def demo_url() -> URL:
     url = make_url(get_settings().database_url)
@@ -67,7 +81,7 @@ def make_customers() -> list[Customer]:
 
 def activate_demo_version(session: Session, version: str, days_ago: int) -> None:
     """Kích hoạt như thật, rồi lùi thời gian để lịch sử có nhiều mốc khác nhau."""
-    activate(session, fake_model.write_package(DEMO_MODEL_DIR, version))
+    activate(session, fake_model.write_package(DEMO_MODEL_DIR, version, evaluation=EVALUATION))
     moment = datetime.now(UTC).replace(microsecond=0) - timedelta(days=days_ago)
     segments = update(CustomerSegment).where(CustomerSegment.model_version == version)
     session.execute(segments.values(assigned_at=moment))
