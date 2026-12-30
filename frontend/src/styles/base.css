@@ -1204,6 +1204,10 @@ figcaption .hint {
   color-scheme: dark;
 }
 
+.demo-note ~ .night-page {
+  --demo-note: 3.6rem;
+}
+
 main:has(.night-page) {
   max-width: none;
 }
@@ -1244,7 +1248,7 @@ main:has(.night-page) {
 
 .galaxy {
   position: relative;
-  height: max(24rem, calc(100vh - 18rem));
+  height: max(24rem, calc(100vh - 18rem - var(--demo-note, 0rem)));
   overflow: hidden;
   background: radial-gradient(ellipse at center, #0c1f3a, var(--page) 75%);
   border: 1px solid var(--line);
@@ -1562,7 +1566,7 @@ main:has(.night-page) {
 }
 
 .what-if .galaxy {
-  height: max(16rem, calc(100vh - 31rem));
+  height: max(16rem, calc(100vh - 31rem - var(--demo-note, 0rem)));
 }
 
 .what-if .galaxy-panel {
