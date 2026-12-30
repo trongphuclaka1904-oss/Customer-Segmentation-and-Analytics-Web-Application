@@ -313,7 +313,7 @@ Bản đồ sao tương tác để khám phá khách hàng, cộng với What-If
 
 **Phúc tự phát triển toàn bộ phần này.** Vỹ không phải làm thêm việc gì, và không file nào của Vỹ bị sửa. Làm trên nhánh `test_newimprove`, xong mới gộp.
 
-**Cách làm:** vẽ bằng SVG trong React, phóng to và kéo bằng `d3-zoom`, chuyển động bằng CSS, biểu đồ radar bằng Chart.js đã có. Phần tính toán riêng nằm trong `ml/galaxy.py`, chỉ đọc `preprocess` từ gói mô hình đúng như định dạng đã thống nhất. Không thêm bảng, không cần migration.
+**Cách làm:** vẽ bằng SVG trong React, phóng to và kéo bằng `d3-zoom`, chuyển động bằng CSS, biểu đồ radar cũng bằng SVG để dùng chung màu với nền tối. Phần tính toán riêng nằm trong `ml/galaxy.py`, chỉ đọc `preprocess` từ gói mô hình đúng như định dạng đã thống nhất. Không thêm bảng, không cần migration.
 
 Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật. Mỗi giai đoạn xong là ứng dụng vẫn chạy trọn vẹn, có thể dừng ở bất kỳ chỗ nào.
 
@@ -336,12 +336,12 @@ Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật
 
 **G2. Khám phá khách**
 
-- [ ] Phóng to, kéo, đặt lại góc nhìn bằng chuột, cảm ứng và nút bấm
-- [ ] Rê chuột hiện mã khách, cụm, tổng chi và nhóm hàng chi nhiều nhất
-- [ ] Chọn sao mở bảng bên phải: hồ sơ, Spending DNA, liên kết sang Chi tiết khách
-- [ ] Spending DNA là radar sáu trục, mỗi trục là tỷ lệ so với mặt bằng chung, kèm số liệu
-- [ ] Tìm theo mã khách, và mở đúng ngôi sao từ trang Chi tiết khách
-- [ ] Xong khi: chọn và xem được một khách bất kỳ chỉ bằng bàn phím
+- [x] Phóng to, kéo, đặt lại góc nhìn bằng chuột, cảm ứng và nút bấm
+- [x] Rê chuột hiện mã khách, cụm, tổng chi và nhóm hàng chi nhiều nhất
+- [x] Chọn sao mở bảng bên phải: hồ sơ, Spending DNA, liên kết sang Chi tiết khách
+- [x] Spending DNA là radar sáu trục, mỗi trục là tỷ lệ so với mặt bằng chung, kèm số liệu. Thang nhân từ ×1/16 tới ×16, vì trên UCI chỉ 4,3% giá trị vượt ra ngoài khoảng này
+- [x] Tìm theo mã khách, và mở đúng ngôi sao từ trang Chi tiết khách
+- [x] Xong khi: chọn và xem được một khách bất kỳ chỉ bằng bàn phím
 
 **G3. Khám phá cụm**
 

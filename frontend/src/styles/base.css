@@ -1070,6 +1070,7 @@ figcaption .hint {
   --surface: #251840;
   --accent: #dcc0ff;
   --accent-soft: #35254f;
+  --success: #7ed6a0;
 
   color: var(--text);
   color-scheme: dark;
@@ -1080,8 +1081,30 @@ main:has(.night) {
   background: #1a0f2e;
 }
 
+/* Bảng thông tin luôn có chỗ riêng, để chọn một ngôi sao không làm bản đồ đổi cỡ. */
+.galaxy-layout {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr) 20rem;
+  gap: 1.25rem;
+}
+
+.galaxy-layout .lookup {
+  grid-area: 1 / 2;
+}
+
+.galaxy-layout .lookup label {
+  flex: 1;
+}
+
+.galaxy-layout .lookup input {
+  width: 100%;
+}
+
 .galaxy {
-  position: relative;
+  /* Bảng dài hơn màn hình thì bản đồ vẫn nằm trong tầm mắt khi cuộn. */
+  position: sticky;
+  top: 1rem;
+  grid-area: 1 / 1 / 3 / 2;
   height: max(26rem, calc(100vh - 17rem));
   overflow: hidden;
   background: radial-gradient(ellipse at center, #241545, var(--page) 75%);
@@ -1089,7 +1112,7 @@ main:has(.night) {
   border-radius: var(--radius);
 }
 
-.galaxy svg {
+.galaxy > svg {
   position: absolute;
   inset: 0;
 }
@@ -1108,6 +1131,134 @@ main:has(.night) {
 
 .galaxy-stars * {
   vector-effect: non-scaling-stroke;
+}
+
+.galaxy-ring {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2px;
+}
+
+.galaxy-controls {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.galaxy-controls button {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.star-tooltip {
+  position: absolute;
+  display: grid;
+  max-width: min(16rem, 50% - 1.75rem);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  pointer-events: none;
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  transform: translateY(-50%);
+}
+
+.galaxy-panel {
+  position: relative;
+  grid-area: 2 / 2;
+  margin: 0;
+  padding: 1.25rem;
+}
+
+.galaxy-panel .close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  width: 2.75rem;
+  padding: 0;
+}
+
+.galaxy-panel h2 {
+  margin-bottom: 0.5rem;
+}
+
+.galaxy-panel h3 {
+  margin-top: 1.25rem;
+}
+
+.panel .facts + .button {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
+.dna > svg {
+  display: block;
+  width: 100%;
+}
+
+.dna-ring {
+  fill: none;
+  stroke: var(--line);
+}
+
+.dna-average {
+  stroke: var(--text);
+  stroke-dasharray: 2 3;
+}
+
+.dna-shape {
+  fill-opacity: 0.35;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.dna-reference {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5px;
+}
+
+.dna text {
+  font-size: 12px;
+  fill: var(--text);
+  /* Viền màu nền để số vẫn đọc được khi nằm trên các đường kẻ. */
+  stroke: var(--surface);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+
+.dna th,
+.dna td {
+  padding: 0.375rem 0;
+}
+
+.dna tbody th {
+  padding-left: 1.75rem;
+  font-weight: 400;
+  white-space: normal;
+}
+
+.dna tbody .feature-icon {
+  margin-left: -1.75rem;
+}
+
+.dna tbody tr:hover {
+  background: none;
+}
+
+.key-reference,
+.key-average {
+  width: 1.25rem;
+  height: 0;
+  border-top: 2px solid var(--text);
+}
+
+.key-average {
+  border-top-style: dotted;
 }
 
 .galaxy-key {
@@ -1137,7 +1288,7 @@ main:has(.night) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .galaxy svg {
+  .galaxy > svg {
     animation: appear 0.8s ease-out;
   }
 }
@@ -1158,6 +1309,20 @@ main:has(.night) {
 
   .columns {
     gap: 0;
+  }
+
+  .galaxy-layout {
+    display: block;
+  }
+
+  .galaxy-layout .lookup {
+    margin-top: 0.75rem;
+  }
+
+  .galaxy {
+    position: relative;
+    top: 0;
+    margin: 1rem 0;
   }
 }
 

@@ -11,6 +11,8 @@
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^6.0.1",
     "chart.js": "^4.6.4",
+    "d3-selection": "^3.0.1",
+    "d3-zoom": "^3.0.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,4 +1,4 @@
-import { Download, Search, X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
@@ -8,6 +8,7 @@ import {
   PageHeader, Pagination, SegmentMark, segmentStyle, SegmentTag, Select, SuccessMessage,
   VersionSelect,
 } from "../components/common.jsx";
+import { CustomerLookup } from "../components/customer.jsx";
 import { AsyncView, Empty, ErrorBox } from "../components/status.jsx";
 import { CHANNELS, FEATURES, REGIONS, segmentLabel } from "../lib/domain.js";
 import { formatNumber } from "../lib/format.js";
@@ -74,35 +75,6 @@ function ExportButton({ params, onError }) {
   );
 }
 
-/** Mở thẳng một khách khi đã biết mã. */
-function CustomerLookup() {
-  const navigate = useNavigate();
-  function submit(event) {
-    event.preventDefault();
-    navigate(`/customers/${Number(new FormData(event.target).get("id"))}`);
-  }
-  return (
-    <form className="lookup" role="search" onSubmit={submit}>
-      <label className="field-inline">
-        Tìm theo mã khách
-        <input
-          name="id"
-          inputMode="numeric"
-          pattern="[0-9]{1,15}"
-          title="Mã khách chỉ gồm chữ số"
-          placeholder="Ví dụ: 12"
-          autoComplete="off"
-          required
-        />
-      </label>
-      <button type="submit">
-        <Search size={18} aria-hidden="true" />
-        Mở
-      </button>
-    </form>
-  );
-}
-
 function SegmentFilter({ segments, value, onChange, children }) {
   return (
     <div className="pills" role="group" aria-label="Lọc theo cụm">
@@ -127,6 +99,7 @@ function SegmentFilter({ segments, value, onChange, children }) {
 }
 
 export default function CustomersPage() {
+  const navigate = useNavigate();
   const { name, current, active, showAssigned } = useVersions();
   // Bộ lọc nằm trên địa chỉ trang, nên nút Quay lại và đường dẫn chia sẻ đều giữ được.
   const [search, setSearch] = useSearchParams();
@@ -189,7 +162,7 @@ export default function CustomersPage() {
             </button>
           )}
         </SegmentFilter>
-        <CustomerLookup />
+        <CustomerLookup onFind={(id) => navigate(`/customers/${id}`)} />
         {labelFilter("channel", "Kênh", CHANNELS)}
         {labelFilter("region", "Vùng", REGIONS)}
         {/* Mã cụm của phiên bản khác mang nghĩa khác, nên bỏ bộ lọc cụm khi đổi phiên bản. */}

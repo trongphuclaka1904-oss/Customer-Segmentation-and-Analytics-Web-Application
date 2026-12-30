@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleCheck } from "lucide-react";
+import { ArrowLeft, Orbit } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -8,36 +8,13 @@ import {
   Differences, Help, PageHeader, SegmentMark, segmentStyle, SegmentTag, SuccessMessage,
   VersionSelect,
 } from "../components/common.jsx";
+import { CustomerFacts, Fit } from "../components/customer.jsx";
 import { FeatureIcon } from "../components/icons.jsx";
-import { AsyncView, ErrorBox, Warning } from "../components/status.jsx";
-import {
-  CHANNELS, compareSpend, FEATURES, REGIONS, segmentColor, segmentLabel,
-} from "../lib/domain.js";
-import { formatDecimal, formatNumber, formatTime } from "../lib/format.js";
+import { AsyncView, ErrorBox } from "../components/status.jsx";
+import { compareSpend, FEATURES, segmentColor, segmentLabel } from "../lib/domain.js";
+import { formatNumber, formatTime } from "../lib/format.js";
 import { useApi } from "../lib/useApi.js";
 import { useVersions } from "../lib/versions.jsx";
-
-/** Khách này có điển hình cho cụm không, nói bằng lời trước rồi mới tới con số. */
-function Fit({ customer }) {
-  const distance = customer.distance_to_center;
-  if (distance === null) {
-    return <p>Không tính được khoảng cách vì thiếu gói mô hình của phiên bản này.</p>;
-  }
-  if (customer.is_unusual) {
-    return (
-      <Warning>
-        <strong>Khách bất thường.</strong> Khách này cách tâm cụm {formatDecimal(distance)}, vượt
-        ngưỡng của mô hình. Tên cụm chỉ nên dùng để tham khảo.
-      </Warning>
-    );
-  }
-  return (
-    <p className="fit">
-      <CircleCheck size={20} aria-hidden="true" />
-      Nằm trong phạm vi bình thường của cụm, cách tâm {formatDecimal(distance)}.
-    </p>
-  );
-}
 
 function AssignmentPanel({ customer, children }) {
   const { assignment } = customer;
@@ -195,28 +172,6 @@ function AssignmentHistory({ customer }) {
   );
 }
 
-function Profile({ customer }) {
-  const facts = [
-    ["Tổng chi", formatNumber(customer.total_spend)],
-    ["Kênh", CHANNELS[customer.channel] ?? "Không có"],
-    ["Vùng", REGIONS[customer.region] ?? "Không có"],
-    ["Ngày tạo", formatTime(customer.created_at)],
-  ];
-  return (
-    <section className="panel">
-      <h2>Hồ sơ</h2>
-      <dl className="facts">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 function CustomerDetail({ id }) {
   const { name, active, showAssigned } = useVersions();
   const query = useApi((signal) => getCustomer(id, name, signal), [id, name]);
@@ -266,7 +221,16 @@ function CustomerDetail({ id }) {
               )}
             </div>
             <div>
-              <Profile customer={customer} />
+              <section className="panel">
+                <h2>Hồ sơ</h2>
+                <CustomerFacts customer={customer} />
+                {customer.assignment && (
+                  <Link className="button" to={`/galaxy?customer=${customer.id}`}>
+                    <Orbit size={18} aria-hidden="true" />
+                    Xem trên Galaxy
+                  </Link>
+                )}
+              </section>
               <AssignmentHistory customer={customer} />
             </div>
           </div>

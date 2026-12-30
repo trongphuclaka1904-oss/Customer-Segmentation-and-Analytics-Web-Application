@@ -46,3 +46,32 @@ export function layoutStars(points, width, height, padding = 32) {
     radius: starRadius(point.total_spend, medianSpend) * shrink,
   }));
 }
+
+/** Khi phóng to k lần thì sao chỉ lớn lên √k lần, nhờ vậy các sao chồng nhau dần tách ra. */
+export const starScale = (k) => 1 / Math.sqrt(k);
+
+/**
+ * Sao có tâm gần (x, y) nhất, hoặc undefined nếu không có sao nào trong tầm với.
+ * Bấm lệch một chút vẫn trúng, vì nhiều sao nhỏ hơn đầu ngón tay.
+ */
+export function nearestStar(stars, x, y, k, reach = 22) {
+  let nearest;
+  let best = Infinity;
+  for (const star of stars) {
+    const distance = Math.hypot(star.x - x, star.y - y);
+    if (distance < best && distance <= Math.max(reach / k, star.radius * starScale(k))) {
+      nearest = star;
+      best = distance;
+    }
+  }
+  return nearest;
+}
+
+/** Trục của Spending DNA chạy từ ×1/16 tới ×16, mỗi vòng gấp bốn lần vòng trước. */
+export const DNA_LIMIT = 4;
+
+/** Số lần gấp đôi so với mặt bằng chung: ×1 là 0, ×4 là 2, ×1/4 là -2. Có giới hạn hai đầu. */
+export function dnaLevel(value, baseline) {
+  if (value === baseline) return 0;
+  return Math.max(-DNA_LIMIT, Math.min(DNA_LIMIT, Math.log2(value / baseline)));
+}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { layoutStars, starRadius } from "./galaxy.js";
+import { dnaLevel, layoutStars, nearestStar, starRadius } from "./galaxy.js";
 
 const point = (pc1, pc2, total_spend = 100) => ({ pc1, pc2, total_spend });
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -37,4 +37,30 @@ test("diện tích sao tỷ lệ với tổng chi, có giới hạn hai đầu",
   assert.ok(starRadius(0, 100) > 0);
   assert.equal(starRadius(1e10, 100), starRadius(1e9, 100));
   assert.ok(Number.isFinite(starRadius(0, 0)));
+});
+
+test("chọn sao gần con trỏ nhất, trong tầm với tính theo màn hình", () => {
+  const star = (customer_id, x, y, radius = 4) => ({ customer_id, x, y, radius });
+  const stars = [star(1, 100, 100), star(2, 110, 100), star(3, 300, 100, 40)];
+  const at = (x, y, k = 1) => nearestStar(stars, x, y, k)?.customer_id;
+  assert.equal(at(104, 100), 1);
+  assert.equal(at(106, 100), 2);
+  assert.equal(at(100, 121), 1);
+  assert.equal(at(100, 123), undefined);
+  // Phóng to bốn lần thì cùng khoảng cách trong tọa độ gốc đã thành xa gấp bốn trên màn hình.
+  assert.equal(at(100, 110, 4), undefined);
+  // Sao lớn hơn tầm với thì bấm vào đâu trên sao cũng trúng.
+  assert.equal(at(335, 100), 3);
+  assert.equal(nearestStar([], 0, 0, 1), undefined);
+});
+
+test("mức Spending DNA đối xứng quanh mặt bằng chung và có giới hạn", () => {
+  assert.equal(dnaLevel(100, 100), 0);
+  assert.equal(dnaLevel(400, 100), 2);
+  assert.equal(dnaLevel(25, 100), -2);
+  assert.equal(dnaLevel(1e9, 1), 4);
+  assert.equal(dnaLevel(0, 100), -4);
+  // Trung vị chung có thể bằng 0 khi hơn nửa số khách không mua nhóm hàng đó.
+  assert.equal(dnaLevel(0, 0), 0);
+  assert.equal(dnaLevel(5, 0), 4);
 });
