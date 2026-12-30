@@ -31,8 +31,9 @@ Luồng chính: Tổng quan → chọn cụm → danh sách khách của cụm �
 | 4 | Kích hoạt phiên bản mới thì gán lại toàn bộ khách | Khách nhập từ form không bị mất nhãn | Áp dụng |
 | 5 | Giữ React, Alembic, `api/` và `services/` | Đã thống nhất ở giữa kỳ, phù hợp quy mô | Áp dụng |
 | 6 | Mỗi file chỉ có một chủ, hai phần làm độc lập và chỉ merge ở bước cuối | Không ai phải chờ hoặc sửa file của người kia | Áp dụng |
+| 7 | Thêm màn hình Galaxy và What-If vào ứng dụng hiện có, không xây lại | Người xem tự khám phá dữ liệu, phần đã kiểm thử giữ nguyên | Áp dụng, kế hoạch ở [mục 8](#customer-galaxy) |
 
-Trong bước 2 không ai sửa file này, kể cả tick tiến độ ở mục 8. Vỹ ghi K đã chốt vào `docs/analysis/`, đến bước 3 mới cập nhật lại bảng.
+Trong bước 2 không ai sửa file này, kể cả tick tiến độ ở mục 8. Vỹ ghi K đã chốt vào `docs/analysis/`, đến bước 3 mới cập nhật lại bảng. Ngoại lệ: Phúc bổ sung và theo dõi kế hoạch Customer Galaxy (thêm ngày 30/12/2026).
 
 ## 3. Mô hình
 
@@ -286,9 +287,10 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 
 *Phúc, trên nhánh `Phúc`:*
 
-- [ ] Các endpoint ở mục 6, gán cụm, idempotency, `activate_model.py`
-- [ ] Bảy màn hình ở mục 7
-- [ ] Mở rộng, nếu còn thời gian: ba ý tưởng ở dưới
+- [x] Các endpoint ở mục 6, gán cụm, idempotency, `activate_model.py`
+- [x] Bảy màn hình ở mục 7
+- [ ] [Customer Galaxy](#customer-galaxy), giai đoạn G1 đến G5
+- [ ] Mở rộng, nếu còn thời gian: phần hiển thị của hai ý tưởng ở dưới
 - [ ] README, slide phần hệ thống, nhật ký AI
 - [ ] Xong khi: các ca API ở [tài liệu 03, mục 9](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md#9-kiểm-thử-và-kế-hoạch-đến-cuối-kỳ) đạt với gói giả, và giao diện đi trọn từ form đến lịch sử
 
@@ -304,19 +306,99 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 
 Chừa thời gian cho bước này trước hạn nộp. Bộ kiểm tra khớp nối bắt được sai định dạng, nhưng không bắt được lỗi như số liệu đúng kiểu mà sai giá trị.
 
+### Customer Galaxy
+
+Bản đồ sao tương tác để khám phá khách hàng, cộng với What-If để thử một khách giả định. "Customer Galaxy" là tên hiển thị của ứng dụng, tên đề tài giữ nguyên. Chủ: Phúc.
+
+**Cách làm:** vẽ bằng SVG trong React, phóng to và kéo bằng `d3-zoom`, chuyển động bằng CSS, biểu đồ radar bằng Chart.js đã có. Không thêm bảng, không cần migration.
+
+Làm lần lượt. Mỗi giai đoạn xong là ứng dụng vẫn chạy trọn vẹn, có thể dừng ở bất kỳ chỗ nào.
+
+| Giai đoạn | Kết quả | Cần Vỹ? |
+|---|---|---|
+| G1. Bản đồ sao | Mỗi khách là một ngôi sao, đúng vị trí và màu | Không |
+| G2. Khám phá khách | Phóng to, chọn sao, xem bảng chi tiết | Không |
+| G3. Khám phá cụm | Chọn cụm, các cụm khác mờ đi | Không |
+| G4. API What-If | Thử sáu khoản chi mà không ghi database | Không |
+| G5. Màn hình What-If | Kéo thanh trượt, ngôi sao giả định di chuyển | Không |
+| G6. Khách tương tự | Năm khách giống nhất, có đường nối | Một hàm trong `ml/` |
+| G7. Đổi K | So sánh cách chia cụm với K từ 2 đến 5 | Bốn phiên bản mô hình |
+
+**G1. Bản đồ sao**
+
+- [ ] `GET /segments/visualization` trả thêm tổng chi và nhóm hàng chi nhiều nhất của từng khách
+- [ ] Trang `/galaxy`: vị trí theo PCA, màu và hình dạng theo cụm, kích thước theo tổng chi
+- [ ] Nền tối chỉ dùng ở Galaxy và What-If, các trang khác giữ nền sáng
+- [ ] Xong khi: số sao và cụm của từng sao khớp API, có đủ trạng thái đang tải, rỗng, lỗi và thử lại
+
+**G2. Khám phá khách**
+
+- [ ] Phóng to, kéo, đặt lại góc nhìn bằng chuột, cảm ứng và nút bấm
+- [ ] Rê chuột hiện mã khách, cụm, tổng chi và nhóm hàng chi nhiều nhất
+- [ ] Chọn sao mở bảng bên phải: hồ sơ, Spending DNA, liên kết sang Chi tiết khách
+- [ ] Spending DNA là radar sáu trục, mỗi trục là tỷ lệ so với mặt bằng chung, kèm số liệu
+- [ ] Tìm theo mã khách, và mở đúng ngôi sao từ trang Chi tiết khách
+- [ ] Xong khi: chọn và xem được một khách bất kỳ chỉ bằng bàn phím
+
+**G3. Khám phá cụm**
+
+- [ ] Chọn cụm thì các cụm khác mờ đi, bảng bên phải hiện mô tả, số khách, tỷ trọng chi và Spending DNA của cụm
+- [ ] Lối vào nổi bật từ Tổng quan, liên kết từ cụm sang danh sách khách
+- [ ] Ghi chú ngay trên màn hình: PCA chỉ để vẽ, các cụm nằm sát nhau là đúng với dữ liệu
+- [ ] Xong khi: số liệu của cụm khớp Tổng quan
+
+**G4. API What-If**
+
+- [ ] `POST /cluster/preview` nhận sáu khoản chi, trả cụm, khoảng cách, cảnh báo bất thường và tọa độ PCA
+- [ ] Dùng lại `assign` và `project`, không huấn luyện lại
+- [ ] Xong khi: kết quả trùng với `POST /customers` cho cùng sáu số, và số dòng trong cả bốn bảng không đổi
+
+**G5. Màn hình What-If**
+
+- [ ] Sáu thanh trượt kèm ô nhập số, có thể bắt đầu từ một khách có sẵn
+- [ ] Ngôi sao giả định di chuyển theo kết quả API, có viền và nhãn "Giả định" để không nhầm với khách thật
+- [ ] Spending DNA cập nhật theo, so với cụm được dự đoán
+- [ ] Nút lưu thành khách thật qua `POST /customers`, dùng lại cơ chế chống gửi trùng
+- [ ] Xong khi: kéo nhanh liên tục vẫn hiện đúng kết quả của giá trị cuối cùng, và luồng What-If → lưu → Lịch sử chạy trọn
+
+**G6. Khách tương tự** (sau khi có mô hình thật)
+
+- [ ] `GET /customers/{id}/similar` trả năm khách gần nhất theo sáu khoản chi đã chuẩn hóa, không theo khoảng cách trên màn hình
+- [ ] Đường nối tới năm khách khi chọn một sao, bật tắt được
+- [ ] Xong khi: kết quả trùng với `NearestNeighbors` của scikit-learn trên cùng dữ liệu
+
+**G7. Đổi K** (sau khi có mô hình thật)
+
+- [ ] Chọn K từ 2 đến 5 trên Galaxy, hiện Silhouette của K đó. Mỗi K là một phiên bản mô hình thật
+- [ ] Ghi chú rằng màu của một khách có thể đổi, vì các cụm được chia lại
+- [ ] Từ cụm thứ tư, phân biệt bằng cả hình dạng và tên, không chỉ bằng màu
+- [ ] Xong khi: đổi K thì vị trí sao giữ nguyên, số khách từng cụm khớp bảng đánh giá
+
+**Đề nghị với Vỹ, cần Vỹ xác nhận trước khi làm G6 và G7:**
+
+1. Thêm hàm `transform(package, X)` vào `ml/inference.py`, trả ma trận n x 6 đã qua tiền xử lý. Cập nhật `ml/contract.py` và gói giả trong cùng commit ở bước 3.
+2. Xuất bốn phiên bản với K = 2, 3, 4, 5, dùng cùng dữ liệu và cùng cách tiền xử lý để vị trí sao không đổi. Kích hoạt lần lượt, bản K chính thức sau cùng.
+
+**Quy tắc:**
+
+- Không dời điểm hay tăng khoảng cách giữa các cụm cho đẹp. Khi chạy thử, Silhouette với K = 3 là 0,258 nên các cụm liền nhau.
+- Không suy diễn điều dữ liệu không có, ví dụ tần suất mua hay lòng trung thành.
+- Khách trong dữ liệu là nhà hàng, khách sạn và cửa hàng, không phải cá nhân.
+- Không làm: 3D, trò chơi thử thách, đổi sang TypeScript, Tailwind hoặc Plotly.
+- Xong giai đoạn nào thì đánh dấu ở đây và cập nhật bảng ở mục 6, 7.
+
 ### Phần mở rộng
 
 Chỉ làm khi phần bắt buộc của mình đã xong. Người này không làm thì phần của người kia vẫn chạy.
 
 - **Giải thích lý do gán cụm.** Vỹ viết `explain`: lấy bình phương khoảng cách tới tâm gần thứ hai trừ bình phương khoảng cách tới tâm gần nhất, rồi tách theo sáu nhóm hàng. Phúc hiển thị ở Chi tiết khách, và ẩn phần này nếu `explain` chưa có.
-- **Thử thay đổi chi tiêu.** Phúc làm `POST /cluster/preview` từ `assign` và `project`, không ghi database.
 - **Đánh dấu khách ở ranh giới.** Vỹ có thể thêm khóa `borderline_ratio` vào `metadata.json`. Phúc ghi "chưa rõ nhóm" khi tỷ số giữa khoảng cách tới tâm gần nhất và gần thứ hai vượt số này, và bỏ qua nếu không có khóa hoặc chưa có `explain`.
 
 ### Lưu ý
 
 Vỹ được thử nghiệm trên CSV, nhưng lần huấn luyện chính thức phải đọc từ PostgreSQL qua SQLAlchemy.
 
-Khi thiếu thời gian, cắt theo thứ tự: phần mở rộng, xuất CSV, màn hình Mô hình, bảng nhiệt. Không cắt kiểm thử, lịch sử hoặc rollback.
+Khi thiếu thời gian, cắt theo thứ tự: G7, G6, phần mở rộng, What-If (G5 và G4), xuất CSV, màn hình Mô hình, bảng nhiệt. Không cắt kiểm thử, lịch sử hoặc rollback.
 
 ## 9. Quy tắc làm việc
 
@@ -366,7 +448,7 @@ Khi thuyết trình cuối kỳ, nên trình bày thay đổi đầu tiên như 
 |---|---|
 | Lần chạy chính thức khác lần chạy thử | Dùng số chính thức, cập nhật mục 2 và 3 |
 | Ghép ở cuối mới lộ lỗi | Khóa khớp nối từ đầu, mỗi người tự chạy bộ kiểm tra, chừa thời gian cho bước 3 |
-| Không đủ thời gian cho phần mở rộng | Bỏ phần mở rộng, bản lõi vẫn đáp ứng đề tài |
+| Không đủ thời gian cho phần mở rộng hoặc Galaxy | Dừng ở giai đoạn đã xong, bản lõi vẫn đáp ứng đề tài |
 | Lỗi khi demo | Chuẩn bị sẵn database đã nhập, phiên bản đã kích hoạt và video dự phòng |
 | Một người không nắm phần người kia | Ở bước 3, người này trình bày lại phần của người kia |
 
