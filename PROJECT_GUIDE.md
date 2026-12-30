@@ -181,7 +181,7 @@ Giữ bốn bảng `customers`, `model_versions`, `customer_segments`, `api_oper
 | `POST /customers` | **Thêm** khoảng cách tới tâm và cảnh báo bất thường |
 | `POST /cluster` | **Thêm** hai thông tin như trên |
 | `GET /segments/summary` | **Thêm** tỷ trọng chi tiêu của cụm |
-| `GET /segments/visualization` | Giữ nguyên |
+| `GET /segments/visualization` | **Thêm** tổng chi và nhóm hàng chi nhiều nhất của từng khách |
 | `GET /cluster-history` | Giữ nguyên |
 | `GET /model-versions` | **Mới.** Danh sách phiên bản và bảng đánh giá K |
 
@@ -198,6 +198,7 @@ Quy tắc:
 | Màn hình | Câu hỏi cần trả lời |
 |---|---|
 | Tổng quan | Có những nhóm nào, nhóm nào đóng góp nhiều chi tiêu? |
+| Galaxy | Toàn bộ khách hàng trông như thế nào, ai giống ai? |
 | Phân tích cụm | Các nhóm khác nhau ở nhóm hàng nào? |
 | Khách hàng | Ai thuộc nhóm này? |
 | Chi tiết khách | Vì sao khách này thuộc nhóm này? |
@@ -328,10 +329,10 @@ Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật
 
 **G1. Bản đồ sao**
 
-- [ ] `GET /segments/visualization` trả thêm tổng chi và nhóm hàng chi nhiều nhất của từng khách
-- [ ] Trang `/galaxy`: vị trí theo PCA, màu và hình dạng theo cụm, kích thước theo tổng chi
-- [ ] Nền tối chỉ dùng ở Galaxy và What-If, các trang khác giữ nền sáng
-- [ ] Xong khi: số sao và cụm của từng sao khớp API, có đủ trạng thái đang tải, rỗng, lỗi và thử lại
+- [x] `GET /segments/visualization` trả thêm tổng chi và nhóm hàng chi nhiều nhất của từng khách
+- [x] Trang `/galaxy`: vị trí theo PCA, màu và hình dạng theo cụm, kích thước theo tổng chi
+- [x] Nền tối chỉ dùng ở Galaxy và What-If, các trang khác giữ nền sáng
+- [x] Xong khi: số sao và cụm của từng sao khớp API, có đủ trạng thái đang tải, rỗng, lỗi và thử lại
 
 **G2. Khám phá khách**
 
@@ -438,7 +439,7 @@ Khi thiếu thời gian, cắt theo thứ tự: G7, G6, phần mở rộng, What
 | `ml/train.py` truy vấn qua ORM | `scripts/train_model.py` đọc database rồi gọi `ml/` |
 | Huấn luyện chỉ gán nhãn cho lô nguồn | Kích hoạt sẽ gán lại toàn bộ khách |
 | 7 endpoint | 11 endpoint |
-| 5 màn hình | 7 màn hình, thêm Chi tiết khách và Mô hình |
+| 5 màn hình | 8 màn hình, thêm Chi tiết khách, Mô hình và Galaxy |
 | Hai người cùng bàn giao qua lại nhiều lần | Hai phần độc lập, gặp nhau qua gói mô hình và các hàm trong `ml/` |
 | Chưa có lệnh chạy chung và khóa phiên bản | `main.py`, `uv.lock`, `.python-version` |
 

@@ -89,6 +89,22 @@ def test_chart_uses_saved_label(client, factory):
     assert client.get("/segments/visualization").json()["points"][0]["segment_id"] == 0
 
 
+def test_chart_spend_highlights(client, factory):
+    factory.version(active=True)
+    factory.assign(factory.customer(spend=10, frozen=500), 0)
+    factory.assign(factory.customer(spend=0), 0)
+    factory.assign(factory.customer(spend=7), 0)
+    points = client.get("/segments/visualization").json()["points"]
+    assert [(point["total_spend"], point["top_feature"]) for point in points] == [
+        (550, "frozen"),
+        (0, None),
+        (42, "fresh"),
+    ]
+    for point in points:
+        customer = client.get(f"/customers/{point['customer_id']}").json()
+        assert customer["total_spend"] == point["total_spend"]
+
+
 def test_history_filter_and_pages(client, factory):
     factory.version("v1")
     factory.version("v2", active=True)

@@ -1,14 +1,13 @@
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { getSummary, getVisualization } from "../api/client.js";
 import { axis, ChartCanvas } from "../components/ChartCanvas.jsx";
 import { Help, PageHeader, SegmentTag, VersionSelect } from "../components/common.jsx";
 import { Heatmap } from "../components/Heatmap.jsx";
 import { AsyncView, Empty } from "../components/status.jsx";
 import { FEATURES, segmentColor, segmentLabel, segmentShape } from "../lib/domain.js";
 import { formatDecimal, formatNumber, formatPercent } from "../lib/format.js";
-import { useApi } from "../lib/useApi.js";
+import { useSegmentMap } from "../lib/useSegmentMap.js";
 import { useVersions } from "../lib/versions.jsx";
 
 function Scatter({ segments, visualization }) {
@@ -147,15 +146,7 @@ function MeanTable({ segments, overall }) {
 
 export default function SegmentsPage() {
   const { name } = useVersions();
-  const query = useApi(
-    async (signal) => {
-      const summary = await getSummary(name, signal);
-      // Dùng đúng phiên bản vừa nhận, phòng khi bản hoạt động đổi giữa hai lần gọi.
-      const visualization = await getVisualization(summary.model_version, signal);
-      return { summary, visualization };
-    },
-    [name],
-  );
+  const query = useSegmentMap(name);
   return (
     <>
       <PageHeader title="Phân tích cụm" question="Các nhóm khách khác nhau ở nhóm hàng nào?">

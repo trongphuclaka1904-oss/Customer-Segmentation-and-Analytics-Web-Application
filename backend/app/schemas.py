@@ -182,6 +182,8 @@ class Point(Response):
     segment_id: int
     pc1: float
     pc2: float
+    total_spend: int
+    top_feature: str | None = Field(description="Nhóm hàng chi nhiều nhất, null khi chi toàn 0")
 
 
 class Visualization(Response):

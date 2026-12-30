@@ -1,5 +1,5 @@
 import {
-  BrainCircuit, ChartScatter, History, LayoutDashboard, Store, UserPlus, Users,
+  BrainCircuit, ChartScatter, History, LayoutDashboard, Orbit, UserPlus, Users,
 } from "lucide-react";
 import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
 
@@ -8,6 +8,7 @@ import { AsyncView } from "./components/status.jsx";
 import { useVersions, VersionProvider } from "./lib/versions.jsx";
 import CustomerDetailPage from "./pages/CustomerDetailPage.jsx";
 import CustomersPage from "./pages/CustomersPage.jsx";
+import GalaxyPage from "./pages/GalaxyPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import ModelsPage from "./pages/ModelsPage.jsx";
 import NewCustomerPage from "./pages/NewCustomerPage.jsx";
@@ -16,6 +17,7 @@ import SegmentsPage from "./pages/SegmentsPage.jsx";
 
 const LINKS = [
   { to: "/", label: "Tổng quan", Icon: LayoutDashboard },
+  { to: "/galaxy", label: "Galaxy", Icon: Orbit },
   { to: "/segments", label: "Phân tích", Icon: ChartScatter },
   { to: "/customers", label: "Khách hàng", Icon: Users },
   { to: "/history", label: "Lịch sử", Icon: History },
@@ -41,6 +43,7 @@ function Pages() {
       {() => (
         <Routes>
           <Route path="/" element={<OverviewPage />} />
+          <Route path="/galaxy" element={<GalaxyPage />} />
           <Route path="/segments" element={<SegmentsPage />} />
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/customers/new" element={<NewCustomerPage />} />
@@ -64,8 +67,8 @@ export default function App() {
         {/* Màn hình rộng: cột bên trái. Điện thoại: thanh trên cùng, còn nav nằm ở cạnh dưới. */}
         <header className="site-header">
           <span className="brand">
-            <Store size={26} aria-hidden="true" />
-            Phân nhóm khách hàng
+            <Orbit size={26} aria-hidden="true" />
+            Customer Galaxy
           </span>
           <NavLink className="add-customer" to="/customers/new">
             <UserPlus size={20} aria-hidden="true" />

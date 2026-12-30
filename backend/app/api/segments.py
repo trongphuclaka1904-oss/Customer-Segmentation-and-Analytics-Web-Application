@@ -51,12 +51,25 @@ def get_visualization(
     version = require_version(session, query.model_version)
     assigned = analytics.load_assigned(session, version)
     coordinates = analytics.project_customers(assigned, version).tolist()
-    rows = zip(assigned.customer_ids, assigned.segment_ids.tolist(), coordinates, strict=True)
+    rows = zip(
+        assigned.customer_ids,
+        assigned.segment_ids.tolist(),
+        coordinates,
+        analytics.spend_highlights(assigned),
+        strict=True,
+    )
     return Visualization(
         model_version=version.version,
         explained_variance_ratio=version.model_metadata["explained_variance_ratio"],
         points=[
-            Point(customer_id=customer_id, segment_id=segment_id, pc1=point[0], pc2=point[1])
-            for customer_id, segment_id, point in rows
+            Point(
+                customer_id=customer_id,
+                segment_id=segment_id,
+                pc1=point[0],
+                pc2=point[1],
+                total_spend=total,
+                top_feature=top,
+            )
+            for customer_id, segment_id, point, (total, top) in rows
         ],
     )

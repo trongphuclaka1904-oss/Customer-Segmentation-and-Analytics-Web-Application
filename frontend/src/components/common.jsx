@@ -16,11 +16,14 @@ const PATHS = {
 /** Biến --segment để CSS tô nền nhạt theo màu cụm. */
 export const segmentStyle = (id) => ({ "--segment": segmentColor(id) });
 
+/** Hình của cụm trong khung 12 x 12, để bản đồ sao và biểu đồ dùng chung một ký hiệu. */
+export const segmentPath = (id) => PATHS[segmentShape(id)];
+
 /** Màu và hình dạng giống hệt trên biểu đồ phân tán. */
 export function SegmentMark({ id }) {
   return (
     <svg className="segment-mark" viewBox="0 0 12 12" aria-hidden="true" fill={segmentColor(id)}>
-      {PATHS[segmentShape(id)]}
+      {segmentPath(id)}
     </svg>
   );
 }
@@ -38,7 +41,7 @@ export function SegmentTag({ id, name }) {
 export function PageHeader({ title, question, children }) {
   const heading = useRef(null);
   useEffect(() => {
-    document.title = `${title} · Phân nhóm khách hàng`;
+    document.title = `${title} · Customer Galaxy`;
   }, [title]);
   useEffect(() => heading.current.focus(), []);
   return (

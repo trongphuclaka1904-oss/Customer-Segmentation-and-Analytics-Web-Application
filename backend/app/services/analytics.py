@@ -60,6 +60,16 @@ def project_customers(assigned: AssignedCustomers, version: ModelVersion) -> np.
     return inference.project(package, assigned.X)
 
 
+def spend_highlights(assigned: AssignedCustomers) -> list[tuple[int, str | None]]:
+    """Tổng chi và nhóm hàng chi nhiều nhất của từng khách. Bằng nhau thì lấy nhóm đứng trước."""
+    totals = assigned.X.sum(axis=1).tolist()
+    tops = assigned.X.argmax(axis=1).tolist()
+    return [
+        (int(total), FEATURES[top] if total > 0 else None)
+        for total, top in zip(totals, tops, strict=True)
+    ]
+
+
 def distance_to_center(version: ModelVersion, spend: list[int]) -> float:
     _, distances = predict(version, np.array([spend], dtype="float64"))
     return float(distances[0])
