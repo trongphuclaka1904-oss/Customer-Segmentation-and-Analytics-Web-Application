@@ -1,10 +1,9 @@
-import { X } from "lucide-react";
 import { Link } from "react-router";
 
 import { getCustomer } from "../api/client.js";
 import { segmentColor } from "../lib/domain.js";
 import { useApi } from "../lib/useApi.js";
-import { SegmentTag } from "./common.jsx";
+import { CloseButton, SegmentTag } from "./common.jsx";
 import { CustomerFacts, Fit } from "./customer.jsx";
 import { SpendingDna } from "./SpendingDna.jsx";
 import { AsyncView } from "./status.jsx";
@@ -18,6 +17,7 @@ function Assigned({ customer }) {
       <Fit customer={customer} />
       <h3>Spending DNA</h3>
       <SpendingDna
+        label="Khách này"
         values={customer}
         reference={segment}
         baseline={overall}
@@ -32,9 +32,7 @@ export function CustomerPanel({ id, version, onClose }) {
   const query = useApi((signal) => getCustomer(id, version, signal), [id, version]);
   return (
     <>
-      <button type="button" className="quiet close" aria-label="Bỏ chọn" onClick={onClose}>
-        <X size={20} aria-hidden="true" />
-      </button>
+      <CloseButton onClick={onClose} />
       <AsyncView query={query}>
         {(customer) => (
           <>

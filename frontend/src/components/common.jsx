@@ -1,8 +1,8 @@
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, CircleCheck, Info } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, CircleCheck, Info, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { segmentColor, segmentLabel, segmentShape } from "../lib/domain.js";
-import { formatNumber, formatRatio } from "../lib/format.js";
+import { formatNumber, formatPercent, formatRatio } from "../lib/format.js";
 import { useVersions } from "../lib/versions.jsx";
 import { FeatureIcon } from "./icons.jsx";
 
@@ -34,6 +34,53 @@ export function SegmentTag({ id, name }) {
       <SegmentMark id={id} />
       {segmentLabel(id, name)}
     </span>
+  );
+}
+
+/** Hàng nút chọn một cụm hoặc tất cả. `value` là mã cụm dạng chữ, đúng như trên địa chỉ trang. */
+export function SegmentFilter({ segments, value, onChange, children }) {
+  return (
+    <div className="pills" role="group" aria-label="Lọc theo cụm">
+      <button type="button" aria-pressed={value === undefined} onClick={() => onChange("")}>
+        Tất cả khách
+      </button>
+      {segments.map(({ segment_id: id, name, count }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === `${id}`}
+          style={segmentStyle(id)}
+          onClick={() => onChange(id)}
+        >
+          <SegmentMark id={id} />
+          {segmentLabel(id, name)}
+          {count !== undefined && (
+            <span className="hint wide-only">{formatNumber(count)} khách</span>
+          )}
+        </button>
+      ))}
+      {children}
+    </div>
+  );
+}
+
+/** Quy mô của cụm. Tổng quan và Galaxy dùng chung khối này nên số liệu luôn giống nhau. */
+export function SegmentFacts({ segment }) {
+  const { count, share, spend_share: spendShare } = segment;
+  return (
+    <dl className="segment-facts">
+      <div>
+        <dt>Số khách</dt>
+        <dd>{formatNumber(count)}</dd>
+        <dd>{formatPercent(share)}</dd>
+      </div>
+      <div>
+        <dt>Tỷ trọng chi</dt>
+        <dd>{formatPercent(spendShare)}</dd>
+        {/* Tỷ trọng chi chia tỷ trọng khách chính là mức chi mỗi khách so với bình quân. */}
+        {share > 0 && <dd>mỗi khách chi {formatRatio(spendShare / share)} bình quân</dd>}
+      </div>
+    </dl>
   );
 }
 
@@ -77,6 +124,15 @@ export function SuccessMessage({ children }) {
       {children && <CircleCheck size={20} aria-hidden="true" />}
       {children}
     </p>
+  );
+}
+
+/** Nút đóng ở góc bảng thông tin. */
+export function CloseButton({ onClick }) {
+  return (
+    <button type="button" className="quiet close" aria-label="Bỏ chọn" onClick={onClick}>
+      <X size={20} aria-hidden="true" />
+    </button>
   );
 }
 

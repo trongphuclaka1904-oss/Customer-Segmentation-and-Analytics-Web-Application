@@ -345,10 +345,10 @@ Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật
 
 **G3. Khám phá cụm**
 
-- [ ] Chọn cụm thì các cụm khác mờ đi, bảng bên phải hiện mô tả, số khách, tỷ trọng chi và Spending DNA của cụm
-- [ ] Lối vào nổi bật từ Tổng quan, liên kết từ cụm sang danh sách khách
-- [ ] Ghi chú ngay trên màn hình: PCA chỉ để vẽ, các cụm nằm sát nhau là đúng với dữ liệu
-- [ ] Xong khi: số liệu của cụm khớp Tổng quan
+- [x] Chọn cụm thì các cụm khác mờ đi, bảng bên phải hiện mô tả, số khách, tỷ trọng chi và Spending DNA của cụm
+- [x] Lối vào nổi bật từ Tổng quan, liên kết từ cụm sang danh sách khách
+- [x] Ghi chú ngay trên màn hình: PCA chỉ để vẽ, các cụm nằm sát nhau là đúng với dữ liệu
+- [x] Xong khi: số liệu của cụm khớp Tổng quan
 
 **G4. API What-If**
 

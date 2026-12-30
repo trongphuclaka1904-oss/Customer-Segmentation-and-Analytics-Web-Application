@@ -1,13 +1,13 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Orbit } from "lucide-react";
 import { Link } from "react-router";
 
 import { getCustomers, getSummary } from "../api/client.js";
 import {
-  Differences, Help, PageHeader, SegmentMark, segmentStyle, VersionSelect,
+  Differences, Help, PageHeader, SegmentFacts, SegmentMark, segmentStyle, VersionSelect,
 } from "../components/common.jsx";
 import { AsyncView, Empty } from "../components/status.jsx";
 import { compareSpend, segmentColor, segmentLabel } from "../lib/domain.js";
-import { formatDecimal, formatNumber, formatPercent } from "../lib/format.js";
+import { formatNumber, formatPercent } from "../lib/format.js";
 import { useApi } from "../lib/useApi.js";
 import { useVersions } from "../lib/versions.jsx";
 
@@ -58,8 +58,23 @@ function Highlight({ segments }) {
   );
 }
 
+function GalaxyBanner({ count }) {
+  return (
+    <section className="night galaxy-banner">
+      <div>
+        <h2>Khám phá {formatNumber(count)} khách trên bản đồ sao</h2>
+        <p>Mỗi ngôi sao là một khách, khách có cách chi tiêu giống nhau thường nằm gần nhau.</p>
+      </div>
+      <Link className="button primary" to="/galaxy">
+        <Orbit size={20} aria-hidden="true" />
+        Mở Galaxy
+      </Link>
+    </section>
+  );
+}
+
 function SegmentCard({ segment, overallMedian }) {
-  const { segment_id: id, name, description, count, share, spend_share: spendShare } = segment;
+  const { segment_id: id, name, description, count } = segment;
   return (
     <article className="segment-card" style={segmentStyle(id)}>
       <h3>
@@ -67,26 +82,20 @@ function SegmentCard({ segment, overallMedian }) {
         {segmentLabel(id, name)}
       </h3>
       {description && <p>{description}</p>}
-      <dl>
-        <div>
-          <dt>Số khách</dt>
-          <dd>{formatNumber(count)}</dd>
-          <dd>{formatPercent(share)}</dd>
-        </div>
-        <div>
-          <dt>Tỷ trọng chi</dt>
-          <dd>{formatPercent(spendShare)}</dd>
-          {/* Tỷ trọng chi chia tỷ trọng khách chính là mức chi mỗi khách so với bình quân. */}
-          {share > 0 && <dd>mỗi khách chi ×{formatDecimal(spendShare / share)} bình quân</dd>}
-        </div>
-      </dl>
+      <SegmentFacts segment={segment} />
       {segment.median_spend && (
         <Differences comparison={compareSpend(segment.median_spend, overallMedian)} />
       )}
-      <Link className="button" to={`/customers?segment_id=${id}`}>
-        Xem {formatNumber(count)} khách
-        <ArrowRight size={18} aria-hidden="true" />
-      </Link>
+      <div className="card-links">
+        <Link className="button" to={`/galaxy?segment=${id}`}>
+          <Orbit size={18} aria-hidden="true" />
+          Xem trên Galaxy
+        </Link>
+        <Link className="button quiet" to={`/customers?segment_id=${id}`}>
+          Xem {formatNumber(count)} khách
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
     </article>
   );
 }
@@ -107,6 +116,7 @@ function Overview({ summary, totalCustomers }) {
   return (
     <>
       <Highlight segments={summary.segments} />
+      <GalaxyBanner count={assigned} />
       <div className="section-title">
         <h2>Chân dung từng cụm</h2>
         <p>

@@ -1,12 +1,12 @@
 import { useRef } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 
-import { Help, PageHeader, SegmentMark, VersionSelect } from "../components/common.jsx";
+import { Help, PageHeader, SegmentFilter, VersionSelect } from "../components/common.jsx";
 import { CustomerLookup } from "../components/customer.jsx";
 import { CustomerPanel } from "../components/CustomerPanel.jsx";
 import { GalaxyMap } from "../components/GalaxyMap.jsx";
+import { SegmentPanel } from "../components/SegmentPanel.jsx";
 import { AsyncView, Empty } from "../components/status.jsx";
-import { segmentLabel } from "../lib/domain.js";
 import { formatNumber, formatPercent } from "../lib/format.js";
 import { useSegmentMap } from "../lib/useSegmentMap.js";
 import { useVersions } from "../lib/versions.jsx";
@@ -20,32 +20,46 @@ function Guide() {
         Cuộn chuột, chụm hai ngón tay hoặc bấm nút <strong>+</strong> để phóng to vùng đông khách, rồi
         kéo để di chuyển.
       </p>
-      <p>Đã biết mã khách thì tìm ở ô phía trên.</p>
+      <p>
+        Chọn một cụm ở hàng nút phía trên để chỉ làm nổi cụm đó. Đã biết mã khách thì tìm ở ô phía trên.
+      </p>
     </>
   );
 }
 
 function Galaxy({ summary, visualization }) {
-  // Khách đang chọn nằm trên địa chỉ trang, nên mở thẳng được từ trang khác và tải lại không mất.
+  // Cụm và khách đang chọn nằm trên địa chỉ trang, nên mở thẳng được từ trang khác.
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const panel = useRef(null);
+  const focused = summary.segments.find((item) => `${item.segment_id}` === search.get("segment"));
   const requested = search.get("customer") ?? "";
   const selectedId = /^\d{1,15}$/.test(requested) ? Number(requested) : null;
 
-  function open(id, state) {
-    setSearch(id === null ? {} : { customer: id }, { replace: true, state });
+  /** Giữ hoặc bỏ từng lựa chọn. `clicked` nghĩa là sao đã ở trước mắt, bản đồ không cần bay tới. */
+  function show({ segment, customer }, clicked = false) {
+    const next = {};
+    if (segment !== undefined) next.segment = segment;
+    if (customer !== undefined) next.customer = customer;
+    setSearch(next, { replace: true, state: { clicked } });
+  }
+
+  /** Lùi một bậc: từ khách về cụm đang xem, từ cụm về toàn bộ khách. */
+  function back() {
+    // Nút vừa bấm sắp biến mất, nên giữ tiêu điểm lại ở bảng.
+    if (panel.current.contains(document.activeElement)) panel.current.focus();
+    show({ segment: selectedId === null ? undefined : focused?.segment_id });
+  }
+
+  function pick(id) {
+    if (id === null) back();
+    else show({ segment: focused?.segment_id, customer: id }, true);
   }
 
   function find(id) {
-    open(id);
+    // Khách cần tìm có thể thuộc cụm khác, nên thôi làm nổi cụm.
+    show({ customer: id });
     panel.current.focus();
-  }
-
-  function close() {
-    // Nút vừa bấm sắp biến mất, nên giữ tiêu điểm lại ở bảng.
-    if (panel.current.contains(document.activeElement)) panel.current.focus();
-    open(null);
   }
 
   const { segments } = summary;
@@ -62,53 +76,49 @@ function Galaxy({ summary, visualization }) {
   }
   return (
     <>
-      <div className="galaxy-key">
-        <ul className="legend">
-          {segments.map(({ segment_id: id, name, count }) => (
-            <li key={id}>
-              <SegmentMark id={id} />
-              {segmentLabel(id, name)}
-              <span className="hint">{formatNumber(count)} khách</span>
-            </li>
-          ))}
-        </ul>
-        <span className="size-key hint">
-          <i /> <i /> Sao càng lớn, tổng chi càng nhiều
-        </span>
-      </div>
+      <SegmentFilter
+        segments={segments}
+        value={focused && `${focused.segment_id}`}
+        onChange={(value) => show({ segment: value === "" ? undefined : value })}
+      />
       <div
         className="galaxy-layout"
         onKeyDown={(event) => {
-          if (event.key === "Escape" && selectedId !== null) close();
+          if (event.key === "Escape") back();
         }}
       >
         <CustomerLookup onFind={find} />
-        <GalaxyMap
-          segments={segments}
-          points={points}
-          label={`Bản đồ ${formatNumber(points.length)} khách hàng, tô màu theo cụm`}
-          selectedId={selectedId}
-          // Sao vừa bấm đã ở ngay trước mắt, chỉ bay tới khi mở bằng mã hoặc từ trang khác.
-          flight={location.state?.clicked ? null : location.key}
-          onSelect={(id) => open(id, { clicked: true })}
-        />
-        <aside className="panel galaxy-panel" ref={panel} tabIndex={-1} aria-label="Khách đang chọn">
-          {selectedId === null ? (
-            <Guide />
+        <figure className="galaxy-figure">
+          <GalaxyMap
+            segments={segments}
+            points={points}
+            label={`Bản đồ ${formatNumber(points.length)} khách hàng, tô màu theo cụm`}
+            focusedId={focused?.segment_id ?? null}
+            selectedId={selectedId}
+            flight={location.state?.clicked ? null : location.key}
+            onSelect={pick}
+          />
+          <figcaption className="hint">
+            Sao càng lớn, tổng chi càng nhiều. Vị trí do PCA tính và chỉ để vẽ. Các cụm nằm sát nhau là
+            đúng với dữ liệu, vì chi tiêu của khách thay đổi dần dần.
+          </figcaption>
+        </figure>
+        <aside className="panel galaxy-panel" ref={panel} tabIndex={-1} aria-label="Đang chọn">
+          {selectedId !== null ? (
+            <CustomerPanel id={selectedId} version={summary.model_version} onClose={back} />
+          ) : focused ? (
+            <SegmentPanel segment={focused} overallMedian={summary.overall_median} onClose={back} />
           ) : (
-            <CustomerPanel id={selectedId} version={summary.model_version} onClose={close} />
+            <Guide />
           )}
         </aside>
       </div>
       <Help>
         <p>
-          Hai ngôi sao gần nhau thường là hai khách có cách chi tiêu khá giống nhau. Các cụm nằm liền
-          nhau vì chi tiêu của khách thay đổi dần dần, không có ranh giới rõ.
-        </p>
-        <p>
-          Vị trí do PCA gộp sáu khoản chi thành hai trục, giữ {formatPercent(variance[0])} phương sai
-          theo chiều ngang và {formatPercent(variance[1])} theo chiều dọc. PCA chỉ dùng để vẽ, việc
-          chia cụm dùng đủ sáu khoản chi.
+          Hai ngôi sao gần nhau thường là hai khách có cách chi tiêu khá giống nhau. PCA gộp sáu khoản
+          chi thành hai trục, giữ {formatPercent(variance[0])} phương sai theo chiều ngang và{" "}
+          {formatPercent(variance[1])} theo chiều dọc, nên một phần khác biệt không hiện trên bản đồ.
+          Việc chia cụm dùng đủ sáu khoản chi, không dùng hai trục này.
         </p>
         <p>
           Cỡ sao có giới hạn hai đầu, nên khách chi rất lớn không che mất khách khác. Muốn xem số
@@ -121,11 +131,23 @@ function Galaxy({ summary, visualization }) {
 
 export default function GalaxyPage() {
   const { name } = useVersions();
+  const [, setSearch] = useSearchParams();
   const query = useSegmentMap(name);
   return (
-    <div className="night">
+    <div className="night night-page">
       <PageHeader title="Galaxy" question="Mỗi ngôi sao là một khách hàng.">
-        <VersionSelect />
+        {/* Mã cụm của phiên bản khác mang nghĩa khác, nên thôi làm nổi cụm khi đổi phiên bản. */}
+        <VersionSelect
+          onChange={() =>
+            setSearch(
+              (params) => {
+                params.delete("segment");
+                return params;
+              },
+              { replace: true },
+            )
+          }
+        />
       </PageHeader>
       <AsyncView query={query}>{(data) => <Galaxy {...data} />}</AsyncView>
     </div>

@@ -21,8 +21,9 @@ const outline = (levelOf) =>
 /**
  * Hình dạng chi tiêu trên sáu trục, mỗi trục là tỷ lệ so với mặt bằng chung.
  * Dùng thang nhân, nên gấp bốn và bằng một phần tư cách vòng ×1 một đoạn như nhau.
+ * `reference` là đường đối chiếu, có thể để trống.
  */
-export function SpendingDna({ values, reference, baseline, color }) {
+export function SpendingDna({ label, values, reference, baseline, color }) {
   return (
     <figure className="dna">
       <svg
@@ -53,10 +54,12 @@ export function SpendingDna({ values, reference, baseline, color }) {
           fill={color}
           stroke={color}
         />
-        <polygon
-          className="dna-reference"
-          points={outline((key) => dnaLevel(reference[key], baseline[key]))}
-        />
+        {reference && (
+          <polygon
+            className="dna-reference"
+            points={outline((key) => dnaLevel(reference[key], baseline[key]))}
+          />
+        )}
         {RINGS.map(([level, text]) => (
           <text key={level} x="5" y={4 - distanceOf(level)}>
             {text}
@@ -65,11 +68,13 @@ export function SpendingDna({ values, reference, baseline, color }) {
       </svg>
       <ul className="legend hint">
         <li>
-          <span className="key key-bar" style={{ background: color }} /> Khách này
+          <span className="key key-bar" style={{ background: color }} /> {label}
         </li>
-        <li>
-          <span className="key key-reference" /> Trung vị cụm
-        </li>
+        {reference && (
+          <li>
+            <span className="key key-reference" /> Trung vị cụm
+          </li>
+        )}
         <li>
           <span className="key key-average" /> Mặt bằng chung
         </li>

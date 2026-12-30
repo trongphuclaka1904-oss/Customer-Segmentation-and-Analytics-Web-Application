@@ -31,8 +31,12 @@ function SegmentGradients({ id }) {
 const place = ({ x, y, radius }) =>
   `translate(${x}px, ${y}px) scale(calc(${radius / 5} * var(--star-scale)))`;
 
+/** Khi đang xem một cụm thì chỉ sao của cụm đó sáng và bấm được. */
+const isActive = (star, focusedId) => focusedId === null || star.segment_id === focusedId;
+
 /** Tách riêng để không phải vẽ lại hàng trăm sao mỗi khi kéo hoặc rê chuột. */
-const StarField = memo(function StarField({ segments, stars }) {
+const StarField = memo(function StarField({ segments, stars, focusedId }) {
+  const fade = (star) => (isActive(star, focusedId) ? undefined : "faded");
   return (
     <>
       <defs>
@@ -45,6 +49,7 @@ const StarField = memo(function StarField({ segments, stars }) {
         {stars.map((star) => (
           <circle
             key={star.customer_id}
+            className={fade(star)}
             r="25"
             fill={`url(#halo-${star.segment_id})`}
             style={{ transform: place(star) }}
@@ -56,6 +61,7 @@ const StarField = memo(function StarField({ segments, stars }) {
           // Hình của cụm nằm trong khung 12 x 12, tâm ở (6, 6).
           <g
             key={star.customer_id}
+            className={fade(star)}
             data-customer={star.customer_id}
             fill={`url(#star-${star.segment_id})`}
             style={{ transform: `${place(star)} translate(-6px, -6px)` }}
@@ -116,7 +122,9 @@ function ZoomControls({ k, commands }) {
  * Mỗi khách là một ngôi sao: vị trí theo PCA, màu và hình theo cụm, cỡ theo tổng chi.
  * `flight` đổi giá trị thì bản đồ bay tới khách đang chọn, để trống thì đứng yên.
  */
-export function GalaxyMap({ segments, points, label, selectedId, flight, onSelect }) {
+export function GalaxyMap({
+  segments, points, label, focusedId, selectedId, flight, onSelect,
+}) {
   const [frame, { width, height }] = useSize();
   const [sky, view, commands] = useZoom(width, height);
   const [hoveredId, setHoveredId] = useState(null);
@@ -134,7 +142,8 @@ export function GalaxyMap({ segments, points, label, selectedId, flight, onSelec
   function starAt(event) {
     const box = sky.current.getBoundingClientRect();
     const [x, y] = view.invert([event.clientX - box.left, event.clientY - box.top]);
-    return nearestStar(stars, x, y, view.k)?.customer_id ?? null;
+    const active = stars.filter((star) => isActive(star, focusedId));
+    return nearestStar(active, x, y, view.k)?.customer_id ?? null;
   }
 
   function hover(event) {
@@ -181,7 +190,7 @@ export function GalaxyMap({ segments, points, label, selectedId, flight, onSelec
         onClick={(event) => onSelect(starAt(event))}
       >
         <g transform={view} style={{ "--star-scale": starScale(view.k) }}>
-          <StarField segments={segments} stars={stars} />
+          <StarField segments={segments} stars={stars} focusedId={focusedId} />
         </g>
         {selectedAt && (
           <circle

@@ -5,8 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { exportCustomers, getCustomers } from "../api/client.js";
 import { AssignButton } from "../components/AssignButton.jsx";
 import {
-  PageHeader, Pagination, SegmentMark, segmentStyle, SegmentTag, Select, SuccessMessage,
-  VersionSelect,
+  PageHeader, Pagination, SegmentFilter, SegmentTag, Select, SuccessMessage, VersionSelect,
 } from "../components/common.jsx";
 import { CustomerLookup } from "../components/customer.jsx";
 import { AsyncView, Empty, ErrorBox } from "../components/status.jsx";
@@ -72,29 +71,6 @@ function ExportButton({ params, onError }) {
       <Download size={18} aria-hidden="true" />
       {busy ? "Đang xuất…" : "Xuất CSV"}
     </button>
-  );
-}
-
-function SegmentFilter({ segments, value, onChange, children }) {
-  return (
-    <div className="pills" role="group" aria-label="Lọc theo cụm">
-      <button type="button" aria-pressed={value === undefined} onClick={() => onChange("")}>
-        Tất cả khách
-      </button>
-      {segments.map(({ segment_id: id, name }) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={value === `${id}`}
-          style={segmentStyle(id)}
-          onClick={() => onChange(id)}
-        >
-          <SegmentMark id={id} />
-          {segmentLabel(id, name)}
-        </button>
-      ))}
-      {children}
-    </div>
   );
 }
 

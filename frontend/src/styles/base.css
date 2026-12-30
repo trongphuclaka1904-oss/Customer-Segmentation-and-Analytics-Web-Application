@@ -803,26 +803,37 @@ td button {
   font-size: 1.5rem;
 }
 
-.segment-card dl {
+.segment-facts {
   display: grid;
   grid-template-columns: 2fr 3fr;
   gap: 1rem;
   margin: 0;
 }
 
-.segment-card dt + dd {
+.segment-facts dt + dd {
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.3;
 }
 
-.segment-card dt ~ dd ~ dd {
+.segment-facts dt ~ dd ~ dd {
   color: var(--muted);
   font-size: 0.9375rem;
 }
 
-.segment-card > .button {
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: auto;
+}
+
+.card-links .button {
+  flex: 1 0 auto;
+}
+
+.card-links .quiet:not(:hover) {
+  background: none;
 }
 
 .columns .segment-card {
@@ -1076,7 +1087,7 @@ figcaption .hint {
   color-scheme: dark;
 }
 
-main:has(.night) {
+main:has(.night-page) {
   max-width: none;
   background: #1a0f2e;
 }
@@ -1100,12 +1111,22 @@ main:has(.night) {
   width: 100%;
 }
 
-.galaxy {
+.galaxy-figure {
   /* Bảng dài hơn màn hình thì bản đồ vẫn nằm trong tầm mắt khi cuộn. */
   position: sticky;
   top: 1rem;
   grid-area: 1 / 1 / 3 / 2;
-  height: max(26rem, calc(100vh - 17rem));
+  align-self: start;
+}
+
+.galaxy-figure figcaption {
+  max-width: 48rem;
+  margin-top: 0.5rem;
+}
+
+.galaxy {
+  position: relative;
+  height: max(24rem, calc(100vh - 18rem));
   overflow: hidden;
   background: radial-gradient(ellipse at center, #241545, var(--page) 75%);
   border: 1px solid var(--line);
@@ -1131,6 +1152,14 @@ main:has(.night) {
 
 .galaxy-stars * {
   vector-effect: non-scaling-stroke;
+}
+
+.galaxy .faded {
+  opacity: 0.12;
+}
+
+.galaxy-halos .faded {
+  opacity: 0;
 }
 
 .galaxy-ring {
@@ -1190,6 +1219,7 @@ main:has(.night) {
   margin-top: 1.25rem;
 }
 
+.galaxy-panel > .button,
 .panel .facts + .button {
   width: 100%;
   margin-top: 1.25rem;
@@ -1261,35 +1291,44 @@ main:has(.night) {
   border-top-style: dotted;
 }
 
-.galaxy-key {
+.night-page .pills {
+  margin-bottom: 0.75rem;
+}
+
+/* Lối vào Galaxy trên trang nền sáng, lấy lại màu trời đêm để người xem nhận ra. */
+.galaxy-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.25rem 1.5rem;
+  gap: 1rem 2rem;
+  margin-top: 1.25rem;
+  padding: 1.5rem 2rem;
+  background: var(--page) radial-gradient(ellipse at 80% 50%, #3d2470, transparent 70%);
+  border-radius: var(--radius);
 }
 
-.size-key {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.galaxy-banner p {
+  margin-bottom: 0;
+  color: var(--muted);
 }
 
-.size-key i {
-  width: 0.375rem;
-  height: 0.375rem;
-  background: var(--muted);
-  border-radius: 50%;
+.night .primary {
+  color: var(--page);
 }
 
-.size-key i:last-of-type {
-  width: 1rem;
-  height: 1rem;
+.night a.primary:hover {
+  background: #ffffff;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .galaxy > svg {
     animation: appear 0.8s ease-out;
+  }
+
+  .galaxy-stars > g,
+  .galaxy-halos > circle {
+    transition: opacity 0.3s;
   }
 }
 
@@ -1319,9 +1358,8 @@ main:has(.night) {
     margin-top: 0.75rem;
   }
 
-  .galaxy {
-    position: relative;
-    top: 0;
+  .galaxy-figure {
+    position: static;
     margin: 1rem 0;
   }
 }
