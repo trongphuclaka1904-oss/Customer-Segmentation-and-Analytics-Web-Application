@@ -172,6 +172,19 @@ class CustomerDetail(Customer):
     history_total: int
 
 
+class SimilarCustomer(Response):
+    customer_id: int
+    segment_id: int
+    segment_name: str | None
+    distance: float = Field(description="Khoảng cách trên sáu khoản chi đã chuẩn hóa")
+
+
+class SimilarCustomers(Response):
+    customer_id: int
+    model_version: str
+    items: list[SimilarCustomer] = Field(description="Tối đa năm khách, giống nhất đứng trước")
+
+
 class SegmentSummary(Response):
     segment_id: int
     name: str | None

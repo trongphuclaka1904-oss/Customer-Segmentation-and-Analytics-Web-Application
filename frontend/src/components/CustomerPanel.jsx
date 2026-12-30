@@ -9,13 +9,14 @@ import { CustomerFacts, Fit } from "./customer.jsx";
 import { SpendingDna } from "./SpendingDna.jsx";
 import { AsyncView } from "./status.jsx";
 
-function Assigned({ customer }) {
+function Assigned({ customer, children }) {
   const { segment_id: id, segment_name: name } = customer.assignment;
   const { segment_median: segment, overall_median: overall } = customer.comparison;
   return (
     <>
       <SegmentTag id={id} name={name} />
       <Fit customer={customer} />
+      {children}
       <h3>Spending DNA</h3>
       <SpendingDna
         label="Khách này"
@@ -28,8 +29,11 @@ function Assigned({ customer }) {
   );
 }
 
-/** Hồ sơ tóm tắt của ngôi sao đang chọn, đọc theo cùng phiên bản mô hình với bản đồ. */
-export function CustomerPanel({ id, version, onClose }) {
+/**
+ * Hồ sơ tóm tắt của ngôi sao đang chọn, đọc theo cùng phiên bản mô hình với bản đồ.
+ * `children` là phần khách tương tự, đặt gần đầu bảng vì đi kèm đường nối trên bản đồ.
+ */
+export function CustomerPanel({ id, version, onClose, children }) {
   const query = useApi((signal) => getCustomer(id, version, signal), [id, version]);
   return (
     <>
@@ -39,12 +43,15 @@ export function CustomerPanel({ id, version, onClose }) {
           <>
             <h2>Khách {customer.id}</h2>
             {customer.assignment ? (
-              <Assigned customer={customer} />
+              <Assigned customer={customer}>{children}</Assigned>
             ) : (
-              <p>
-                Khách này chưa được gán cụm trong phiên bản {version}, nên chưa có ngôi sao trên bản
-                đồ.
-              </p>
+              <>
+                <p>
+                  Khách này chưa được gán cụm trong phiên bản {version}, nên chưa có ngôi sao trên bản
+                  đồ.
+                </p>
+                {children}
+              </>
             )}
             <CustomerFacts customer={customer} />
             <Link className="button" to={`/customers/${customer.id}`}>

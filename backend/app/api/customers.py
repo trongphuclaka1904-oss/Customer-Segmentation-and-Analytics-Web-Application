@@ -14,7 +14,8 @@ from backend.app.api.common import (
     assignment_fields,
     error_responses,
 )
-from backend.app.errors import ApiError
+from backend.app.errors import ApiError, customer_not_found
+from backend.app.models import Customer as CustomerRow
 from backend.app.models import ModelVersion
 from backend.app.schemas import (
     Assignment,
@@ -26,16 +27,23 @@ from backend.app.schemas import (
     CustomerPage,
     CustomerQuery,
     SegmentComparison,
+    SimilarCustomer,
+    SimilarCustomers,
     VersionQuery,
 )
 from backend.app.services import analytics
 from backend.app.services import customers as customer_service
 from backend.app.services.assignments import create_customer, list_history
-from backend.app.services.model_registry import find_version, segment_name
+from backend.app.services.model_registry import (
+    find_version,
+    require_version,
+    segment_name,
+)
 from ml.feature_schema import FEATURES
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
+CustomerId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 HISTORY_LIMIT = 20
 CSV_COLUMNS = {
     "id": "Mã khách",
@@ -128,15 +136,14 @@ def export_customers(session: SessionDep, query: Annotated[CustomerFilter, Query
 @router.get("/{customer_id}", responses=error_responses(404, 422, 503))
 def get_customer(
     session: SessionDep,
-    customer_id: Annotated[int, Path(ge=1, le=2**63 - 1)],
+    customer_id: CustomerId,
     query: Annotated[VersionQuery, Query()],
 ) -> CustomerDetail:
     """Hồ sơ, so sánh với cụm và lịch sử gán của một khách."""
     version = find_version(session, query.model_version)
     row = customer_service.get_customer(session, version.version if version else None, customer_id)
     if row is None:
-        message = f"Không có khách hàng mã {customer_id}."
-        raise ApiError(404, "customer_not_found", message, customer_id="Không tồn tại.")
+        raise customer_not_found(customer_id)
     customer = _to_customer(row, version)
 
     comparison = distance = is_unusual = None
@@ -164,4 +171,23 @@ def get_customer(
         is_unusual=is_unusual,
         history=[assignment_fields(*item) for item in history],
         history_total=history_total,
+    )
+
+
+@router.get("/{customer_id}/similar", responses=error_responses(404, 422, 503))
+def get_similar_customers(
+    session: SessionDep, customer_id: CustomerId, query: Annotated[VersionQuery, Query()]
+) -> SimilarCustomers:
+    """Những khách có sáu khoản chi giống khách này nhất, có thể thuộc cụm khác."""
+    version = require_version(session, query.model_version)
+    customer = session.get(CustomerRow, customer_id)
+    if customer is None:
+        raise customer_not_found(customer_id)
+    return SimilarCustomers(
+        customer_id=customer_id,
+        model_version=version.version,
+        items=[
+            SimilarCustomer(**item, segment_name=segment_name(version, item["segment_id"]))
+            for item in analytics.similar_customers(session, version, customer)
+        ],
     )

@@ -22,6 +22,11 @@ class ApiError(Exception):
         self.body = ErrorResponse(code=code, message=message, fields=fields)
 
 
+def customer_not_found(customer_id: int) -> ApiError:
+    message = f"Không có khách hàng mã {customer_id}."
+    return ApiError(404, "customer_not_found", message, customer_id="Không tồn tại.")
+
+
 def _response(status: int, body: ErrorResponse) -> JSONResponse:
     return JSONResponse(status_code=status, content=body.model_dump())
 

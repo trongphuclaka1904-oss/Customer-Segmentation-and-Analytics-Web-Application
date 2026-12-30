@@ -12,6 +12,7 @@ import numpy as np
 import psycopg
 from alembic import command
 from alembic.config import Config
+from sklearn.decomposition import PCA
 from sqlalchemy import URL, make_url, text, update
 from sqlalchemy.orm import Session
 
@@ -19,8 +20,9 @@ from backend.app.config import ROOT_DIR, get_settings
 from backend.app.db import build_engine
 from backend.app.models import Customer, CustomerSegment, ModelVersion
 from backend.app.services.activation import activate
-from backend.app.services.assignments import assign_customer
-from backend.demo import fake_model  # Nhập backend.demo cũng thay các hàm ML bằng bản giả.
+from backend.app.services.assignments import assign_customer, spend_matrix
+from backend.demo import fake_model  # Nhập backend.demo cũng thay các hàm ML bằng bản demo.
+from ml import galaxy, inference
 from ml.feature_schema import FEATURES
 from scripts.setup_db import create_database
 
@@ -33,6 +35,8 @@ PATTERNS = [
     ([2000, 6000, 10000, 700, 4500, 600], 35),
     ([9000, 1600, 2100, 2200, 300, 700], 70),
 ]
+
+DEMO_K = 3
 
 # Bảng đánh giá giả để màn hình Mô hình có nhiều giá trị K. Không dùng số liệu này để báo cáo.
 EVALUATION = [
@@ -65,7 +69,8 @@ def demo_environment() -> dict[str, str]:
 def make_customers() -> list[Customer]:
     rng = np.random.default_rng(42)
     spends = np.vstack(
-        [np.array(typical) * rng.lognormal(0, 0.6, (count, 6)) for typical, count in PATTERNS]
+        # 0.9 cho độ phân tán và Silhouette gần với dữ liệu UCI, nên các cụm cũng nằm sát nhau.
+        [np.array(typical) * rng.lognormal(0, 0.9, (count, 6)) for typical, count in PATTERNS]
     )
     rng.shuffle(spends)
     return [
@@ -79,9 +84,27 @@ def make_customers() -> list[Customer]:
     ]
 
 
-def activate_demo_version(session: Session, version: str, days_ago: int) -> None:
+def train_demo_model(X: np.ndarray) -> dict:
+    """Gói cùng định dạng với gói thật, để Galaxy chạy đúng như khi có mô hình thật."""
+    package = {"preprocess": fake_model.make_preprocess(X)}
+    package["pca"] = PCA(2, random_state=galaxy.SEED).fit(package["preprocess"].transform(X))
+    package["kmeans"] = galaxy.fit_segments(package, X, DEMO_K)
+    return package
+
+
+def activate_demo_version(session: Session, version: str, X: np.ndarray, days_ago: int) -> None:
     """Kích hoạt như thật, rồi lùi thời gian để lịch sử có nhiều mốc khác nhau."""
-    activate(session, fake_model.write_package(DEMO_MODEL_DIR, version, evaluation=EVALUATION))
+    package = train_demo_model(X)
+    folder = fake_model.write_package(
+        DEMO_MODEL_DIR,
+        version,
+        package,
+        n_samples=len(X),
+        explained_variance_ratio=package["pca"].explained_variance_ratio_.tolist(),
+        distance_threshold=float(np.percentile(inference.assign(package, X)[1], 99)),
+        evaluation=EVALUATION,
+    )
+    activate(session, folder)
     moment = datetime.now(UTC).replace(microsecond=0) - timedelta(days=days_ago)
     segments = update(CustomerSegment).where(CustomerSegment.model_version == version)
     session.execute(segments.values(assigned_at=moment))
@@ -105,8 +128,9 @@ def seed(url: URL) -> int:
         customers = make_customers()
         session.add_all(customers[:-5])
         session.commit()
-        activate_demo_version(session, "demo-v1", days_ago=30)
-        activate_demo_version(session, "demo-v2", days_ago=2)
+        X = spend_matrix(customers[:-5])
+        activate_demo_version(session, "demo-v1", X, days_ago=30)
+        activate_demo_version(session, "demo-v2", X, days_ago=2)
         session.add_all(customers[-5:])  # Thêm sau khi kích hoạt nên các khách này "chưa gán".
         session.commit()
         for number in (1, 2, 3):  # Gán lại để có khách nhiều lượt trong cùng phiên bản.

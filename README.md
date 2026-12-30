@@ -41,7 +41,7 @@ uv run python -m scripts.setup_demo
 uv run python main.py --demo
 ```
 
-Dữ liệu giả nằm trong một database riêng có đuôi `_demo`, database chính không bị đụng tới. Chạy lại `setup_demo` sẽ tạo lại dữ liệu demo từ đầu. Không dùng số liệu demo trong báo cáo.
+Dữ liệu giả nằm trong một database riêng có đuôi `_demo`, database chính không bị đụng tới. Chạy lại `setup_demo` sẽ tạo lại dữ liệu demo từ đầu, nên chạy lại sau mỗi lần cập nhật mã. Không dùng số liệu demo trong báo cáo.
 
 ## Đưa mô hình thật vào sử dụng
 

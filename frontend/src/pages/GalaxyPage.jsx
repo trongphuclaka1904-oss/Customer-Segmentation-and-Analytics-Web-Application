@@ -1,14 +1,17 @@
 import { SlidersHorizontal } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 
+import { getSimilarCustomers } from "../api/client.js";
 import { Help, PageHeader, SegmentFilter, VersionSelect } from "../components/common.jsx";
 import { CustomerLookup } from "../components/customer.jsx";
 import { CustomerPanel } from "../components/CustomerPanel.jsx";
 import { GalaxyMap } from "../components/GalaxyMap.jsx";
 import { SegmentPanel } from "../components/SegmentPanel.jsx";
+import { SimilarCustomers } from "../components/SimilarCustomers.jsx";
 import { AsyncView, Empty } from "../components/status.jsx";
 import { formatNumber, formatPercent, parseCustomerId } from "../lib/format.js";
+import { useApi } from "../lib/useApi.js";
 import { useSegmentMap } from "../lib/useSegmentMap.js";
 import { useVersions } from "../lib/versions.jsx";
 
@@ -29,12 +32,24 @@ function Guide() {
 }
 
 function Galaxy({ summary, visualization }) {
+  const { segments } = summary;
+  const { points, explained_variance_ratio: variance } = visualization;
   // Cụm và khách đang chọn nằm trên địa chỉ trang, nên mở thẳng được từ trang khác.
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const panel = useRef(null);
-  const focused = summary.segments.find((item) => `${item.segment_id}` === search.get("segment"));
+  const focused = segments.find((item) => `${item.segment_id}` === search.get("segment"));
   const selectedId = parseCustomerId(search.get("customer"));
+  const version = summary.model_version;
+  const [linked, setLinked] = useState(true);
+  const similar = useApi(
+    async (signal) =>
+      selectedId === null ? null : getSimilarCustomers(selectedId, version, signal),
+    [selectedId, version],
+  );
+  // Trong lúc tải, `data` vẫn là của khách trước nên phải đối chiếu mã trước khi dùng.
+  const fresh = similar.data?.customer_id === selectedId && similar.data.model_version === version;
+  const neighbours = fresh ? similar.data.items : null;
 
   /** Giữ hoặc bỏ từng lựa chọn. `clicked` nghĩa là sao đã ở trước mắt, bản đồ không cần bay tới. */
   function show({ segment, customer }, clicked = false) {
@@ -57,13 +72,13 @@ function Galaxy({ summary, visualization }) {
   }
 
   function find(id) {
-    // Khách cần tìm có thể thuộc cụm khác, nên thôi làm nổi cụm.
-    show({ customer: id });
+    // Khách thuộc cụm khác thì thôi làm nổi cụm đang xem, nếu không ngôi sao cần tìm sẽ bị mờ.
+    const segment = points.find((point) => point.customer_id === id)?.segment_id;
+    show({ segment: segment === focused?.segment_id ? segment : undefined, customer: id });
     panel.current.focus();
   }
 
-  const { segments } = summary;
-  const { points, explained_variance_ratio: variance } = visualization;
+  const onMap = points.some((point) => point.customer_id === selectedId);
   if (points.length === 0) {
     return (
       <Empty>
@@ -95,6 +110,7 @@ function Galaxy({ summary, visualization }) {
             label={`Bản đồ ${formatNumber(points.length)} khách hàng, tô màu theo cụm`}
             focusedId={focused?.segment_id ?? null}
             selectedId={selectedId}
+            links={linked ? neighbours?.map((item) => item.customer_id) : undefined}
             flight={location.state?.clicked ? null : location.key}
             onSelect={pick}
           />
@@ -105,7 +121,16 @@ function Galaxy({ summary, visualization }) {
         </figure>
         <aside className="panel galaxy-panel" ref={panel} tabIndex={-1} aria-label="Đang chọn">
           {selectedId !== null ? (
-            <CustomerPanel id={selectedId} version={summary.model_version} onClose={back} />
+            <CustomerPanel id={selectedId} version={version} onClose={back}>
+              <SimilarCustomers
+                items={neighbours}
+                error={similar.loading ? null : similar.error}
+                onRetry={similar.reload}
+                linked={linked}
+                onLink={onMap ? setLinked : undefined}
+                onFind={find}
+              />
+            </CustomerPanel>
           ) : focused ? (
             <SegmentPanel segment={focused} overallMedian={summary.overall_median} onClose={back} />
           ) : (

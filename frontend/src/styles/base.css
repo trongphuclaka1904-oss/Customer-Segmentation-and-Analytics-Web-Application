@@ -1175,6 +1175,13 @@ main:has(.night-page) {
   stroke-width: 2px;
 }
 
+.galaxy-links {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  pointer-events: none;
+}
+
 /* Màu và nét khác hẳn vòng của khách đang chọn, vì đây không phải khách thật. */
 .ghost-ring {
   fill: color-mix(in srgb, var(--page) 70%, transparent);
@@ -1251,6 +1258,44 @@ main:has(.night-page) {
 
 .galaxy-panel .button + .button {
   margin-top: 0.5rem;
+}
+
+.similar h3 {
+  margin-bottom: 0.5rem;
+}
+
+.similar ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.similar li button {
+  padding-inline: 0.75rem;
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.similar p {
+  margin: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.5rem;
+  min-height: 1.5rem;
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .dna > svg {
@@ -1352,6 +1397,10 @@ main:has(.night-page) {
 @media (prefers-reduced-motion: no-preference) {
   .galaxy > svg {
     animation: appear 0.8s ease-out;
+  }
+
+  .galaxy-links {
+    animation: appear 0.3s ease-out;
   }
 
   .galaxy-stars > g,

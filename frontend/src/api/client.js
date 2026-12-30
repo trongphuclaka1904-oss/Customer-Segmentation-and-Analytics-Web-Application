@@ -50,6 +50,8 @@ const post = (path, body, { key, params, signal } = {}) =>
 export const getCustomers = (params, signal) => get("/customers", params, signal);
 export const getCustomer = (id, version, signal) =>
   get(`/customers/${encodeURIComponent(id)}`, { model_version: version }, signal);
+export const getSimilarCustomers = (id, version, signal) =>
+  get(`/customers/${encodeURIComponent(id)}/similar`, { model_version: version }, signal);
 export const getSummary = (version, signal) =>
   get("/segments/summary", { model_version: version }, signal);
 export const getVisualization = (version, signal) =>

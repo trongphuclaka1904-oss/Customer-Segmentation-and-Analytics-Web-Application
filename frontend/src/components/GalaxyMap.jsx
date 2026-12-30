@@ -74,16 +74,20 @@ const StarField = memo(function StarField({ segments, stars, focusedId }) {
   );
 });
 
-/** Thông tin nhanh cạnh ngôi sao. Bảng bên phải đã có đủ nên trình đọc màn hình bỏ qua phần này. */
-function StarTooltip({ star, name, x, y, width, height }) {
+/**
+ * Thông tin nhanh cạnh ngôi sao. Bảng bên phải đã có đủ nên trình đọc màn hình bỏ qua phần này.
+ * `docked` đưa thông tin lên góc phía đối diện, để không che các khách đang được nối.
+ */
+function StarTooltip({ star, name, x, y, width, height, docked }) {
   const top = FEATURES.find(({ key }) => key === star.top_feature);
-  const side = x > width / 2 ? { right: width - x + 20 } : { left: x + 20 };
+  const right = x > width / 2;
+  const beside = {
+    [right ? "right" : "left"]: (right ? width - x : x) + 20,
+    top: Math.max(72, Math.min(height - 72, y)),
+  };
+  const corner = { [right ? "left" : "right"]: 12, top: 12, transform: "none" };
   return (
-    <div
-      className="star-tooltip"
-      aria-hidden="true"
-      style={{ ...side, top: Math.max(72, Math.min(height - 72, y)) }}
-    >
+    <div className="star-tooltip" aria-hidden="true" style={docked ? corner : beside}>
       <strong>Khách {star.customer_id}</strong>
       <span>
         <SegmentMark id={star.segment_id} /> {segmentLabel(star.segment_id, name)}
@@ -121,6 +125,32 @@ function GhostStar({ star, name, k, width, height }) {
   );
 }
 
+/** Nối khách đang chọn với các khách giống nhất. Đường dừng ở mép vòng tròn để không che sao. */
+function Links({ from, to }) {
+  return (
+    <g className="galaxy-links">
+      {to.map(({ id, x, y, ring }) => {
+        const [dx, dy] = [x - from.x, y - from.y];
+        const length = Math.hypot(dx, dy);
+        const [start, end] = [from.ring / length, 1 - ring / length];
+        return (
+          <g key={id} data-link={id}>
+            {length > from.ring + ring && (
+              <line
+                x1={from.x + dx * start}
+                y1={from.y + dy * start}
+                x2={from.x + dx * end}
+                y2={from.y + dy * end}
+              />
+            )}
+            <circle cx={x} cy={y} r={ring} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 function ZoomControls({ k, commands }) {
   const actions = [
     ["Phóng to", Plus, () => commands.zoomBy(2), k >= MAX_ZOOM],
@@ -148,10 +178,11 @@ function ZoomControls({ k, commands }) {
 /**
  * Mỗi khách là một ngôi sao: vị trí theo PCA, màu và hình theo cụm, cỡ theo tổng chi.
  * `flight` đổi giá trị thì bản đồ bay tới khách đang chọn, để trống thì đứng yên.
+ * `links` là mã các khách được nối với khách đang chọn.
  * `ghost` là khách giả định, chỉ được vẽ thêm chứ không làm các sao khác dời chỗ.
  */
 export function GalaxyMap({
-  segments, points, label, focusedId = null, selectedId, flight, ghost, onSelect,
+  segments, points, label, focusedId = null, selectedId, flight, links = [], ghost, onSelect,
 }) {
   const [frame, { width, height }] = useSize();
   const [sky, view, commands] = useZoom(width, height);
@@ -188,10 +219,12 @@ export function GalaxyMap({
 
   const onScreen = (star) => {
     const [x, y] = view.apply([star.x, star.y]);
-    return { x, y, visible: x >= 0 && x <= width && y >= 0 && y <= height };
+    const ring = star.radius * view.k * starScale(view.k) + 6;
+    return { id: star.customer_id, x, y, ring, visible: x >= 0 && x <= width && y >= 0 && y <= height };
   };
   const pointedAt = pointed && onScreen(pointed);
   const selectedAt = selected && onScreen(selected);
+  const linked = selected ? stars.filter((star) => links.includes(star.customer_id)) : [];
   const zoomed = view.k > 1;
 
   return (
@@ -229,13 +262,9 @@ export function GalaxyMap({
             />
           )}
         </g>
+        {linked.length > 0 && <Links from={selectedAt} to={linked.map(onScreen)} />}
         {selectedAt && (
-          <circle
-            className="galaxy-ring"
-            cx={selectedAt.x}
-            cy={selectedAt.y}
-            r={selected.radius * view.k * starScale(view.k) + 6}
-          />
+          <circle className="galaxy-ring" cx={selectedAt.x} cy={selectedAt.y} r={selectedAt.ring} />
         )}
       </svg>
       {pointedAt?.visible && (
@@ -246,6 +275,7 @@ export function GalaxyMap({
           y={pointedAt.y}
           width={width}
           height={height}
+          docked={linked.length > 0 && pointed === selected}
         />
       )}
       <ZoomControls k={view.k} commands={commands} />

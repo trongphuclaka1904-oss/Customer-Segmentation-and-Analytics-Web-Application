@@ -9,6 +9,8 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
 from ml.contract import LIBRARIES, sha256
 from ml.feature_schema import FEATURES
@@ -55,10 +57,19 @@ def install(monkeypatch) -> None:
     monkeypatch.setattr("ml.profiling.summarize", summarize)
 
 
-def write_package(root: Path, version: str = "fake-v1", /, **overrides) -> Path:
+def make_preprocess(X):
+    """Bước chuẩn hóa thật: log1p rồi StandardScaler, đúng định dạng đã thống nhất với gói thật."""
+    return make_pipeline(FunctionTransformer(np.log1p), StandardScaler()).fit(X)
+
+
+def write_package(
+    root: Path, version: str = "fake-v1", /, package: dict | None = None, **overrides
+) -> Path:
+    """Bỏ trống `package` thì ba bước chỉ là chữ, đủ dùng khi các hàm ML cũng là hàm giả."""
     folder = root / version
     folder.mkdir()
-    joblib.dump(dict.fromkeys(("preprocess", "kmeans", "pca"), "fake"), folder / "model.joblib")
+    package = package or dict.fromkeys(("preprocess", "kmeans", "pca"), "fake")
+    joblib.dump(package, folder / "model.joblib")
     metadata = {
         "version": version,
         "k": 3,

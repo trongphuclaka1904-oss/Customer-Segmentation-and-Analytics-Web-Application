@@ -8,7 +8,7 @@ from sqlalchemy import Subquery, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from backend.app.errors import ApiError
+from backend.app.errors import ApiError, customer_not_found
 from backend.app.models import Customer, CustomerSegment, ModelVersion
 from backend.app.schemas import CustomerCreate, SpendValues
 from backend.app.services.model_registry import load_package, require_version, segment_name
@@ -99,8 +99,7 @@ def assign_customer(session: Session, key: str, customer_id: int) -> dict:
         _wait_for_activation(session)
         customer = session.get(Customer, customer_id)
         if customer is None:
-            message = f"Không có khách hàng mã {customer_id}."
-            raise ApiError(404, "customer_not_found", message, customer_id="Không tồn tại.")
+            raise customer_not_found(customer_id)
         result, assignment = _assign(session, customer, operation_id)
         return {"customer_id": customer_id, **result}, assignment
 

@@ -112,6 +112,7 @@ ml/                            Chỉ tính toán, không biết database
   contract.py                  Kiểm tra gói đúng khớp nối, đã khóa
   dataset.py                   Đọc và kiểm tra CSV
   train.py  profiling.py  inference.py
+  galaxy.py                    Tính toán riêng của màn hình Galaxy
   artifacts/<version>/         model.joblib và metadata.json, không commit
   tests/
 scripts/                       Lệnh mỏng, gọi backend và ml
@@ -178,6 +179,7 @@ Giữ bốn bảng `customers`, `model_versions`, `customer_segments`, `api_oper
 | `GET /customers` | **Thêm** lọc `segment_id`, `channel`, `region` và sắp xếp |
 | `GET /customers/export` | **Mới.** CSV theo bộ lọc đang chọn |
 | `GET /customers/{id}` | **Mới.** Hồ sơ, so sánh với cụm, lịch sử gán |
+| `GET /customers/{id}/similar` | **Mới.** Năm khách có sáu khoản chi giống nhất, kèm khoảng cách |
 | `POST /customers` | **Thêm** khoảng cách tới tâm và cảnh báo bất thường |
 | `POST /cluster` | **Thêm** hai thông tin như trên |
 | `POST /cluster/preview` | **Mới.** Thử gán sáu khoản chi giả định, kèm tọa độ để vẽ. Không ghi database |
@@ -368,11 +370,11 @@ Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật
 
 **G6. Khách tương tự**
 
-- [ ] Gói demo có `preprocess` thật (`log1p` rồi `StandardScaler`) để thử được G6 và G7
-- [ ] `ml/galaxy.py`: hàm tìm năm khách gần nhất theo sáu khoản chi đã chuẩn hóa, không theo khoảng cách trên màn hình
-- [ ] `GET /customers/{id}/similar` trả năm khách đó kèm khoảng cách
-- [ ] Đường nối tới năm khách khi chọn một sao, bật tắt được
-- [ ] Xong khi: kết quả trùng với `NearestNeighbors` của scikit-learn trên cùng dữ liệu
+- [x] Gói demo có `preprocess` thật (`log1p` rồi `StandardScaler`) để thử được G6 và G7
+- [x] `ml/galaxy.py`: hàm tìm năm khách gần nhất theo sáu khoản chi đã chuẩn hóa, không theo khoảng cách trên màn hình
+- [x] `GET /customers/{id}/similar` trả năm khách đó kèm khoảng cách
+- [x] Đường nối tới năm khách khi chọn một sao, bật tắt được
+- [x] Xong khi: kết quả trùng với `NearestNeighbors` của scikit-learn trên cùng dữ liệu
 
 **G7. Thử đổi K**
 
@@ -440,7 +442,7 @@ Khi thiếu thời gian, cắt theo thứ tự: G7, G6, phần mở rộng, What
 | Chỉ dùng `StandardScaler` | Thêm `log1p` trước khi chuẩn hóa |
 | `ml/train.py` truy vấn qua ORM | `scripts/train_model.py` đọc database rồi gọi `ml/` |
 | Huấn luyện chỉ gán nhãn cho lô nguồn | Kích hoạt sẽ gán lại toàn bộ khách |
-| 7 endpoint | 12 endpoint |
+| 7 endpoint | 13 endpoint |
 | 5 màn hình | 9 màn hình, thêm Chi tiết khách, Mô hình, Galaxy và What-If |
 | Hai người cùng bàn giao qua lại nhiều lần | Hai phần độc lập, gặp nhau qua gói mô hình và các hàm trong `ml/` |
 | Chưa có lệnh chạy chung và khóa phiên bản | `main.py`, `uv.lock`, `.python-version` |
