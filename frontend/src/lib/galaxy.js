@@ -1,6 +1,10 @@
 // Đưa tọa độ PCA lên bản đồ sao.
 
+import { MAX_SPEND } from "./domain.js";
+
 const RADIUS = { min: 2.5, typical: 5, max: 14 };
+/** Cột bên phải dành cho các nút phóng to, để không ngôi sao nào nằm dưới nút. */
+const CONTROLS_WIDTH = 56;
 
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -18,11 +22,10 @@ export function starRadius(totalSpend, medianSpend) {
 }
 
 /**
- * Đặt mọi khách vừa khung hình. Hai trục dùng chung một tỷ lệ và không dời riêng điểm nào,
- * nên khoảng cách trên màn hình luôn tỷ lệ với khoảng cách trong tọa độ PCA.
+ * Cách đặt khách lên bản đồ, sao cho mọi `points` vừa khung hình. Hai trục dùng chung một tỷ lệ và
+ * không dời riêng điểm nào, nên khoảng cách trên màn hình luôn tỷ lệ với khoảng cách PCA.
  */
-export function layoutStars(points, width, height, padding = 32) {
-  if (points.length === 0) return [];
+export function starPlacer(points, width, height, padding = 32) {
   const range = (key) => {
     const values = points.map((point) => point[key]);
     const low = Math.min(...values);
@@ -32,19 +35,29 @@ export function layoutStars(points, width, height, padding = 32) {
   const horizontal = range("pc1");
   const vertical = range("pc2");
   const scale = Math.min(
-    (width - 2 * padding) / horizontal.span,
+    (width - CONTROLS_WIDTH - 2 * padding) / horizontal.span,
     (height - 2 * padding) / vertical.span,
   );
   // Bản đồ hẹp hơn 800px thì sao nhỏ lại theo, để màn hình điện thoại không bị che kín.
   const shrink = Math.max(0.6, Math.min(1, width / 800));
   const medianSpend = median(points.map((point) => point.total_spend));
-  return points.map((point) => ({
+  return (point) => ({
     ...point,
-    x: width / 2 + (point.pc1 - horizontal.center) * scale,
+    x: (width - CONTROLS_WIDTH) / 2 + (point.pc1 - horizontal.center) * scale,
     // Trục tung của SVG hướng xuống, còn PC2 hướng lên.
     y: height / 2 - (point.pc2 - vertical.center) * scale,
     radius: starRadius(point.total_spend, medianSpend) * shrink,
-  }));
+  });
+}
+
+export const layoutStars = (points, width, height) =>
+  points.map(starPlacer(points, width, height));
+
+/** Giữ ngôi sao trong khung. `outside` cho biết vị trí thật nằm ngoài, đây chỉ là phía gần nhất. */
+export function keepInside(star, width, height, margin = 24) {
+  const x = Math.min(width - CONTROLS_WIDTH - margin, Math.max(margin, star.x));
+  const y = Math.min(height - margin, Math.max(margin, star.y));
+  return { ...star, x, y, outside: x !== star.x || y !== star.y };
 }
 
 /** Khi phóng to k lần thì sao chỉ lớn lên √k lần, nhờ vậy các sao chồng nhau dần tách ra. */
@@ -74,4 +87,10 @@ export const DNA_LIMIT = 4;
 export function dnaLevel(value, baseline) {
   if (value === baseline) return 0;
   return Math.max(-DNA_LIMIT, Math.min(DNA_LIMIT, Math.log2(value / baseline)));
+}
+
+/** Ngược lại với dnaLevel: một mức trên thanh trượt là bao nhiêu tiền. Đầu bên trái là 0. */
+export function spendAt(level, baseline) {
+  if (level <= -DNA_LIMIT) return 0;
+  return Math.min(MAX_SPEND, Math.round(baseline * 2 ** level));
 }

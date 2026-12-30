@@ -200,6 +200,7 @@ Quy tắc:
 |---|---|
 | Tổng quan | Có những nhóm nào, nhóm nào đóng góp nhiều chi tiêu? |
 | Galaxy | Toàn bộ khách hàng trông như thế nào, ai giống ai? |
+| What-If | Khách chi như thế này sẽ thuộc cụm nào? |
 | Phân tích cụm | Các nhóm khác nhau ở nhóm hàng nào? |
 | Khách hàng | Ai thuộc nhóm này? |
 | Chi tiết khách | Vì sao khách này thuộc nhóm này? |
@@ -359,11 +360,11 @@ Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật
 
 **G5. Màn hình What-If**
 
-- [ ] Sáu thanh trượt kèm ô nhập số, có thể bắt đầu từ một khách có sẵn
-- [ ] Ngôi sao giả định di chuyển theo kết quả API, có viền và nhãn "Giả định" để không nhầm với khách thật
-- [ ] Spending DNA cập nhật theo, so với cụm được dự đoán
-- [ ] Nút lưu thành khách thật qua `POST /customers`, dùng lại cơ chế chống gửi trùng
-- [ ] Xong khi: kéo nhanh liên tục vẫn hiện đúng kết quả của giá trị cuối cùng, và luồng What-If → lưu → Lịch sử chạy trọn
+- [x] Sáu thanh trượt kèm ô nhập số, có thể bắt đầu từ một khách có sẵn
+- [x] Ngôi sao giả định di chuyển theo kết quả API, có viền và nhãn "Giả định" để không nhầm với khách thật
+- [x] Spending DNA cập nhật theo, so với cụm được dự đoán
+- [x] Nút lưu thành khách thật qua `POST /customers`, dùng lại cơ chế chống gửi trùng
+- [x] Xong khi: kéo nhanh liên tục vẫn hiện đúng kết quả của giá trị cuối cùng, và luồng What-If → lưu → Lịch sử chạy trọn
 
 **G6. Khách tương tự**
 
@@ -439,8 +440,8 @@ Khi thiếu thời gian, cắt theo thứ tự: G7, G6, phần mở rộng, What
 | Chỉ dùng `StandardScaler` | Thêm `log1p` trước khi chuẩn hóa |
 | `ml/train.py` truy vấn qua ORM | `scripts/train_model.py` đọc database rồi gọi `ml/` |
 | Huấn luyện chỉ gán nhãn cho lô nguồn | Kích hoạt sẽ gán lại toàn bộ khách |
-| 7 endpoint | 11 endpoint |
-| 5 màn hình | 8 màn hình, thêm Chi tiết khách, Mô hình và Galaxy |
+| 7 endpoint | 12 endpoint |
+| 5 màn hình | 9 màn hình, thêm Chi tiết khách, Mô hình, Galaxy và What-If |
 | Hai người cùng bàn giao qua lại nhiều lần | Hai phần độc lập, gặp nhau qua gói mô hình và các hàm trong `ml/` |
 | Chưa có lệnh chạy chung và khóa phiên bản | `main.py`, `uv.lock`, `.python-version` |
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { compareSpend, FEATURES } from "./domain.js";
-import { formatNumber, parseSpend } from "./format.js";
+import { formatNumber, parseCustomerId, parseSpend, readSpend } from "./format.js";
 import { createKeyKeeper } from "./idempotency.js";
 
 test("parseSpend nhận số nguyên và dấu phân cách hàng nghìn", () => {
@@ -17,6 +17,22 @@ test("parseSpend nhận số nguyên và dấu phân cách hàng nghìn", () => 
 test("parseSpend từ chối giá trị mơ hồ thay vì đoán", () => {
   for (const text of ["", "1.5", "1,50", "-5", "1e3", "abc", "1.2000"]) {
     assert.equal(parseSpend(text), null, text);
+  }
+});
+
+test("readSpend trả về số tiền hoặc lời giải thích", () => {
+  assert.deepEqual(readSpend("1.200"), { amount: 1200, error: null });
+  for (const text of ["", "  ", "-5", "1.5", "2147483648"]) {
+    const { amount, error } = readSpend(text);
+    assert.equal(amount, null, text);
+    assert.ok(error.length > 0, text);
+  }
+});
+
+test("mã khách trên địa chỉ trang chỉ nhận chữ số", () => {
+  assert.equal(parseCustomerId("12"), 12);
+  for (const text of [null, "", "abc", "-1", "1.5", "1234567890123456"]) {
+    assert.equal(parseCustomerId(text), null, text);
   }
 });
 

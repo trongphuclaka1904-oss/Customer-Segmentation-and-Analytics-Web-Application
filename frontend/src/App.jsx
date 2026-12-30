@@ -14,6 +14,7 @@ import ModelsPage from "./pages/ModelsPage.jsx";
 import NewCustomerPage from "./pages/NewCustomerPage.jsx";
 import OverviewPage from "./pages/OverviewPage.jsx";
 import SegmentsPage from "./pages/SegmentsPage.jsx";
+import WhatIfPage from "./pages/WhatIfPage.jsx";
 
 const LINKS = [
   { to: "/", label: "Tổng quan", Icon: LayoutDashboard },
@@ -44,6 +45,7 @@ function Pages() {
         <Routes>
           <Route path="/" element={<OverviewPage />} />
           <Route path="/galaxy" element={<GalaxyPage />} />
+          <Route path="/galaxy/what-if" element={<WhatIfPage />} />
           <Route path="/segments" element={<SegmentsPage />} />
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/customers/new" element={<NewCustomerPage />} />

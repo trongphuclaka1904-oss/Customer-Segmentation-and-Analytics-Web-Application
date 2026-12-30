@@ -23,13 +23,13 @@ const outline = (levelOf) =>
  * Dùng thang nhân, nên gấp bốn và bằng một phần tư cách vòng ×1 một đoạn như nhau.
  * `reference` là đường đối chiếu, có thể để trống.
  */
-export function SpendingDna({ label, values, reference, baseline, color }) {
+export function DnaChart({ label, description, values, reference, baseline, color }) {
   return (
     <figure className="dna">
       <svg
         viewBox="-126 -126 252 252"
         role="img"
-        aria-label="Biểu đồ Spending DNA. Số liệu nằm trong bảng ngay bên dưới."
+        aria-label={`Biểu đồ Spending DNA. ${description}`}
       >
         {RINGS.map(([level]) => (
           <polygon
@@ -79,7 +79,17 @@ export function SpendingDna({ label, values, reference, baseline, color }) {
           <span className="key key-average" /> Mặt bằng chung
         </li>
       </ul>
-      <table>
+    </figure>
+  );
+}
+
+/** Biểu đồ kèm bảng số. */
+export function SpendingDna(props) {
+  const { values, baseline } = props;
+  return (
+    <>
+      <DnaChart {...props} description="Số liệu nằm trong bảng ngay bên dưới." />
+      <table className="dna-table">
         <thead>
           <tr>
             <th scope="col">Nhóm hàng</th>
@@ -106,6 +116,6 @@ export function SpendingDna({ label, values, reference, baseline, color }) {
           ))}
         </tbody>
       </table>
-    </figure>
+    </>
   );
 }

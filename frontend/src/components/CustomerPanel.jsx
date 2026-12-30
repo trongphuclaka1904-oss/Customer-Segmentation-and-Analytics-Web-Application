@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from "lucide-react";
 import { Link } from "react-router";
 
 import { getCustomer } from "../api/client.js";
@@ -48,6 +49,10 @@ export function CustomerPanel({ id, version, onClose }) {
             <CustomerFacts customer={customer} />
             <Link className="button" to={`/customers/${customer.id}`}>
               Mở trang chi tiết
+            </Link>
+            <Link className="button" to={`/galaxy/what-if?customer=${customer.id}`}>
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              Thử đổi mức chi
             </Link>
           </>
         )}

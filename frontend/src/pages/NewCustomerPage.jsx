@@ -6,8 +6,8 @@ import { createCustomer } from "../api/client.js";
 import { PageHeader, SegmentMark, segmentStyle } from "../components/common.jsx";
 import { FeatureIcon } from "../components/icons.jsx";
 import { ErrorBox, Warning } from "../components/status.jsx";
-import { CHANNELS, FEATURES, MAX_SPEND, REGIONS, segmentLabel } from "../lib/domain.js";
-import { formatDecimal, formatNumber, parseSpend } from "../lib/format.js";
+import { CHANNELS, FEATURES, REGIONS, segmentLabel } from "../lib/domain.js";
+import { formatDecimal, formatNumber, parseSpend, readSpend } from "../lib/format.js";
 import { createKeyKeeper } from "../lib/idempotency.js";
 import { useVersions } from "../lib/versions.jsx";
 
@@ -23,10 +23,8 @@ function readForm(values) {
   const body = {};
   const errors = {};
   for (const { key } of FEATURES) {
-    const amount = parseSpend(values[key]);
-    if (values[key].trim() === "") errors[key] = "Hãy nhập số tiền, nhập 0 nếu không mua.";
-    else if (amount === null) errors[key] = "Phải là số nguyên từ 0 trở lên, ví dụ 1200.";
-    else if (amount > MAX_SPEND) errors[key] = `Không được vượt quá ${formatNumber(MAX_SPEND)}.`;
+    const { amount, error } = readSpend(values[key]);
+    if (error) errors[key] = error;
     else body[key] = amount;
   }
   for (const key of ["channel", "region"]) {

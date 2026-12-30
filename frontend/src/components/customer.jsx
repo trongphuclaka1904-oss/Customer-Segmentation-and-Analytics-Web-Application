@@ -5,7 +5,7 @@ import { formatDecimal, formatNumber, formatTime } from "../lib/format.js";
 import { Warning } from "./status.jsx";
 
 /** Tìm thẳng một khách khi đã biết mã. */
-export function CustomerLookup({ onFind }) {
+export function CustomerLookup({ label = "Tìm theo mã khách", onFind }) {
   function submit(event) {
     event.preventDefault();
     onFind(Number(new FormData(event.target).get("id")));
@@ -13,7 +13,7 @@ export function CustomerLookup({ onFind }) {
   return (
     <form className="lookup" role="search" onSubmit={submit}>
       <label className="field-inline">
-        Tìm theo mã khách
+        {label}
         <input
           name="id"
           inputMode="numeric"

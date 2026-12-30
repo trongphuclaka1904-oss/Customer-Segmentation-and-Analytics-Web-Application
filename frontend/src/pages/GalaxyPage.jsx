@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from "lucide-react";
 import { useRef } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 
@@ -7,7 +8,7 @@ import { CustomerPanel } from "../components/CustomerPanel.jsx";
 import { GalaxyMap } from "../components/GalaxyMap.jsx";
 import { SegmentPanel } from "../components/SegmentPanel.jsx";
 import { AsyncView, Empty } from "../components/status.jsx";
-import { formatNumber, formatPercent } from "../lib/format.js";
+import { formatNumber, formatPercent, parseCustomerId } from "../lib/format.js";
 import { useSegmentMap } from "../lib/useSegmentMap.js";
 import { useVersions } from "../lib/versions.jsx";
 
@@ -33,8 +34,7 @@ function Galaxy({ summary, visualization }) {
   const location = useLocation();
   const panel = useRef(null);
   const focused = summary.segments.find((item) => `${item.segment_id}` === search.get("segment"));
-  const requested = search.get("customer") ?? "";
-  const selectedId = /^\d{1,15}$/.test(requested) ? Number(requested) : null;
+  const selectedId = parseCustomerId(search.get("customer"));
 
   /** Giữ hoặc bỏ từng lựa chọn. `clicked` nghĩa là sao đã ở trước mắt, bản đồ không cần bay tới. */
   function show({ segment, customer }, clicked = false) {
@@ -136,18 +136,24 @@ export default function GalaxyPage() {
   return (
     <div className="night night-page">
       <PageHeader title="Galaxy" question="Mỗi ngôi sao là một khách hàng.">
-        {/* Mã cụm của phiên bản khác mang nghĩa khác, nên thôi làm nổi cụm khi đổi phiên bản. */}
-        <VersionSelect
-          onChange={() =>
-            setSearch(
-              (params) => {
-                params.delete("segment");
-                return params;
-              },
-              { replace: true },
-            )
-          }
-        />
+        <div className="header-tools">
+          <Link className="button" to="/galaxy/what-if">
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            Thử What-If
+          </Link>
+          {/* Mã cụm của phiên bản khác mang nghĩa khác, nên thôi làm nổi cụm khi đổi phiên bản. */}
+          <VersionSelect
+            onChange={() =>
+              setSearch(
+                (params) => {
+                  params.delete("segment");
+                  return params;
+                },
+                { replace: true },
+              )
+            }
+          />
+        </div>
       </PageHeader>
       <AsyncView query={query}>{(data) => <Galaxy {...data} />}</AsyncView>
     </div>

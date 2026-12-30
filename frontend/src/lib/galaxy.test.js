@@ -1,19 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { dnaLevel, layoutStars, nearestStar, starRadius } from "./galaxy.js";
+import {
+  dnaLevel, keepInside, layoutStars, nearestStar, spendAt, starPlacer, starRadius,
+} from "./galaxy.js";
 
 const point = (pc1, pc2, total_spend = 100) => ({ pc1, pc2, total_spend });
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-test("bố cục giữ đúng tỷ lệ khoảng cách và nằm trong khung", () => {
+test("bố cục giữ đúng tỷ lệ khoảng cách, nằm trong khung và chừa chỗ cho nút phóng to", () => {
   const stars = layoutStars([point(0, 0), point(4, 0), point(0, 3), point(-6, 1)], 1000, 400);
   // Khoảng cách gốc là 4, 3 và 5.
   const unit = distance(stars[0], stars[1]) / 4;
   assert.ok(Math.abs(distance(stars[0], stars[2]) / 3 - unit) < 1e-9);
   assert.ok(Math.abs(distance(stars[1], stars[2]) / 5 - unit) < 1e-9);
   for (const { x, y } of stars) {
-    assert.ok(x >= 32 && x <= 968 && y >= 32 && y <= 368);
+    assert.ok(x >= 32 && x <= 912 && y >= 32 && y <= 368);
   }
 });
 
@@ -26,7 +28,7 @@ test("PC1 tăng sang phải, PC2 tăng lên trên", () => {
 test("không có khách, một khách và các khách trùng vị trí đều vẽ được", () => {
   assert.deepEqual(layoutStars([], 300, 300), []);
   const [only] = layoutStars([point(7, -2)], 300, 200);
-  assert.deepEqual([only.x, only.y], [150, 100]);
+  assert.deepEqual([only.x, only.y], [122, 100]);
   const same = layoutStars([point(1, 1), point(1, 1)], 300, 200);
   assert.ok(same.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)));
 });
@@ -63,4 +65,27 @@ test("mức Spending DNA đối xứng quanh mặt bằng chung và có giới h
   // Trung vị chung có thể bằng 0 khi hơn nửa số khách không mua nhóm hàng đó.
   assert.equal(dnaLevel(0, 0), 0);
   assert.equal(dnaLevel(5, 0), 4);
+});
+
+test("khách giả định dùng đúng tỷ lệ của bản đồ và không làm sao khác dời chỗ", () => {
+  const points = [point(0, 0), point(4, 0), point(0, 3)];
+  const place = starPlacer(points, 1000, 400);
+  const before = layoutStars(points, 1000, 400);
+  assert.deepEqual(place(points[1]), before[1]);
+  const far = place(point(40, 1));
+  const inside = keepInside(far, 1000, 400);
+  assert.ok(far.x > 1000 && inside.x === 920 && inside.y === far.y && inside.outside);
+  assert.equal(keepInside(before[0], 1000, 400).outside, false);
+  assert.deepEqual(points.map(place), before);
+});
+
+test("thanh trượt đổi qua lại đúng với mức Spending DNA", () => {
+  assert.equal(spendAt(0, 8000), 8000);
+  assert.equal(spendAt(2, 8000), 32000);
+  assert.equal(spendAt(-1, 8000), 4000);
+  assert.equal(spendAt(-4, 8000), 0);
+  assert.equal(spendAt(4, 2e9), 2_147_483_647);
+  for (const level of [-3.95, -1.2, 0.35, 3.9]) {
+    assert.ok(Math.abs(dnaLevel(spendAt(level, 8000), 8000) - level) < 0.01);
+  }
 });

@@ -39,10 +39,11 @@ const request = async (url, options) => (await send(url, options)).json();
 
 const get = (path, params, signal) => request(buildUrl(path, params), { signal });
 
-const post = (path, body, key) =>
-  request(buildUrl(path), {
+const post = (path, body, { key, params, signal } = {}) =>
+  request(buildUrl(path, params), {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+    signal,
+    headers: { "Content-Type": "application/json", ...(key && { "Idempotency-Key": key }) },
     body: JSON.stringify(body),
   });
 
@@ -58,6 +59,9 @@ export const getModelVersions = (signal) => get("/model-versions", {}, signal);
 export const exportCustomers = async (params) =>
   (await send(buildUrl("/customers/export", params))).blob();
 
-export const createCustomer = (body, key) => post("/customers", body, key);
+export const createCustomer = (body, key) => post("/customers", body, { key });
 export const assignCustomer = (customerId, key) =>
-  post("/cluster", { customer_id: customerId }, key);
+  post("/cluster", { customer_id: customerId }, { key });
+/** Thử gán sáu khoản chi, máy chủ không lưu gì. */
+export const previewCluster = (spend, version, signal) =>
+  post("/cluster/preview", spend, { params: { model_version: version }, signal });

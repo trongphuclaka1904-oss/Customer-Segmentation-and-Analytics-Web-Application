@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 
 import { FEATURES, segmentColor, segmentLabel } from "../lib/domain.js";
 import { formatNumber } from "../lib/format.js";
-import { layoutStars, nearestStar, starScale } from "../lib/galaxy.js";
+import { keepInside, nearestStar, starPlacer, starScale } from "../lib/galaxy.js";
 import { useSize } from "../lib/useSize.js";
 import { MAX_ZOOM, useZoom } from "../lib/useZoom.js";
 import { segmentPath, SegmentMark } from "./common.jsx";
@@ -94,6 +94,33 @@ function StarTooltip({ star, name, x, y, width, height }) {
   );
 }
 
+/**
+ * Khách giả định. Viền đứt và nhãn đi kèm để không nhầm với khách thật.
+ * Phần dời chỗ tách khỏi phần co giãn, nên ngôi sao trượt tới chỗ mới mà không trễ khi phóng to.
+ */
+function GhostStar({ star, name, k, width, height }) {
+  const radius = star.radius * k * starScale(k);
+  const ring = radius + 9;
+  const anchor = star.x < width / 3 ? "start" : star.x > (width * 2) / 3 ? "end" : "middle";
+  return (
+    <g className="ghost" style={{ transform: `translate(${star.x}px, ${star.y}px)` }}>
+      <g transform={`scale(${1 / k})`}>
+        <circle className="ghost-ring" r={ring} />
+        <g
+          transform={`scale(${radius / 5}) translate(-6 -6)`}
+          fill={`url(#star-${star.segment_id})`}
+        >
+          {segmentPath(star.segment_id)}
+        </g>
+        <text y={star.y > height - 56 ? -ring - 10 : ring + 18} textAnchor={anchor}>
+          Giả định · {segmentLabel(star.segment_id, name)}
+          {star.outside && " (ngoài bản đồ)"}
+        </text>
+      </g>
+    </g>
+  );
+}
+
 function ZoomControls({ k, commands }) {
   const actions = [
     ["Phóng to", Plus, () => commands.zoomBy(2), k >= MAX_ZOOM],
@@ -121,19 +148,20 @@ function ZoomControls({ k, commands }) {
 /**
  * Mỗi khách là một ngôi sao: vị trí theo PCA, màu và hình theo cụm, cỡ theo tổng chi.
  * `flight` đổi giá trị thì bản đồ bay tới khách đang chọn, để trống thì đứng yên.
+ * `ghost` là khách giả định, chỉ được vẽ thêm chứ không làm các sao khác dời chỗ.
  */
 export function GalaxyMap({
-  segments, points, label, focusedId, selectedId, flight, onSelect,
+  segments, points, label, focusedId = null, selectedId, flight, ghost, onSelect,
 }) {
   const [frame, { width, height }] = useSize();
   const [sky, view, commands] = useZoom(width, height);
   const [hoveredId, setHoveredId] = useState(null);
-  const stars = useMemo(
-    () => (width > 0 ? layoutStars(points, width, height) : []),
-    [points, width, height],
-  );
+  const placer = useMemo(() => starPlacer(points, width, height), [points, width, height]);
+  const stars = useMemo(() => (width > 0 ? points.map(placer) : []), [points, placer, width]);
   const selected = stars.find((star) => star.customer_id === selectedId);
-  const pointed = stars.find((star) => star.customer_id === hoveredId) ?? selected;
+  // Khi có khách giả định thì chỉ hiện thông tin lúc rê chuột, để không che ngôi sao đang di chuyển.
+  const pointed =
+    stars.find((star) => star.customer_id === hoveredId) ?? (ghost ? undefined : selected);
 
   useEffect(() => {
     if (selected && flight) commands.flyTo(selected.x, selected.y);
@@ -182,15 +210,24 @@ export function GalaxyMap({
         role="img"
         aria-label={label}
         style={{
-          cursor: hoveredId !== null ? "pointer" : zoomed ? "grab" : undefined,
+          cursor: onSelect && hoveredId !== null ? "pointer" : zoomed ? "grab" : undefined,
           touchAction: zoomed ? "none" : "pan-y",
         }}
         onPointerMove={hover}
         onPointerLeave={() => setHoveredId(null)}
-        onClick={(event) => onSelect(starAt(event))}
+        onClick={(event) => onSelect?.(starAt(event))}
       >
         <g transform={view} style={{ "--star-scale": starScale(view.k) }}>
           <StarField segments={segments} stars={stars} focusedId={focusedId} />
+          {ghost && width > 0 && (
+            <GhostStar
+              star={keepInside(placer(ghost), width, height)}
+              name={ghost.segment_name}
+              k={view.k}
+              width={width}
+              height={height}
+            />
+          )}
         </g>
         {selectedAt && (
           <circle
