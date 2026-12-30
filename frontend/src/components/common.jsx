@@ -11,6 +11,7 @@ const PATHS = {
   triangle: <path d="M6 1 11.5 11H.5Z" />,
   rect: <rect x="1.5" y="1.5" width="9" height="9" />,
   rectRot: <path d="M6 0 12 6 6 12 0 6Z" />,
+  cross: <path d="M4 .5h4V4h3.5v4H8v3.5H4V8H.5V4H4Z" />,
 };
 
 /** Biến --segment để CSS tô nền nhạt theo màu cụm. */

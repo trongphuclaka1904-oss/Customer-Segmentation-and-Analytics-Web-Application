@@ -7,6 +7,8 @@ from fastapi import APIRouter, Query
 
 from backend.app.api.common import SessionDep, error_responses
 from backend.app.schemas import (
+    ExploredSegments,
+    ExploreQuery,
     Point,
     SegmentsSummary,
     SegmentSummary,
@@ -73,3 +75,16 @@ def get_visualization(
             for customer_id, segment_id, point, (total, top) in rows
         ],
     )
+
+
+@router.get("/explore", responses=error_responses(409))
+def get_explore(
+    session: SessionDep, query: Annotated[ExploreQuery, Query()]
+) -> ExploredSegments:
+    """Nếu chia thành k cụm thì khách được xếp thế nào. Không lưu và không thay kết quả chính thức.
+
+    Đây là chỗ duy nhất chạy K-Means trong lúc phục vụ yêu cầu. Cùng k luôn cho cùng kết quả.
+    """
+    version = require_version(session, query.model_version)
+    result = analytics.explore_segments(session, version, query.k)
+    return ExploredSegments(model_version=version.version, k=query.k, **result)

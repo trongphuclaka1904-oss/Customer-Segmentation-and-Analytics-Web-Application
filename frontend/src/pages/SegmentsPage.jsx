@@ -23,7 +23,8 @@ function Scatter({ segments, visualization }) {
           .map((point) => ({ x: point.pc1, y: point.pc2, customerId: point.customer_id })),
         backgroundColor: segmentColor(item.segment_id),
         pointStyle: segmentShape(item.segment_id),
-        borderColor: "#ffffff",
+        // Dấu cộng chỉ vẽ bằng nét viền nên phải mang màu cụm, các hình khác có viền trắng.
+        borderColor: segmentShape(item.segment_id) === "cross" ? segmentColor(item.segment_id) : "#ffffff",
         borderWidth: 1,
         radius: 5,
         hoverRadius: 8,

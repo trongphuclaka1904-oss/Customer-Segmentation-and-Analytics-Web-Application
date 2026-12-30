@@ -1,6 +1,6 @@
 // Đưa tọa độ PCA lên bản đồ sao.
 
-import { MAX_SPEND } from "./domain.js";
+import { MAX_SPEND, trialLabel } from "./domain.js";
 
 const RADIUS = { min: 2.5, typical: 5, max: 14 };
 /** Cột bên phải dành cho các nút phóng to, để không ngôi sao nào nằm dưới nút. */
@@ -52,6 +52,24 @@ export function starPlacer(points, width, height, padding = 32) {
 
 export const layoutStars = (points, width, height) =>
   points.map(starPlacer(points, width, height));
+
+/**
+ * Bản đồ khi thử đổi K: chỉ đổi nhóm của từng sao, vị trí và cỡ giữ nguyên.
+ * Khách vừa được gán sau khi tính thử thì chưa có nhóm nên không vẽ.
+ */
+export function withTrial(points, trial) {
+  const groups = new Map(trial.points.map((point) => [point.customer_id, point.segment_id]));
+  return {
+    segments: trial.segments.map((item) => ({ ...item, name: trialLabel(item.segment_id) })),
+    points: points
+      .filter((point) => groups.has(point.customer_id))
+      .map((point) => ({ ...point, segment_id: groups.get(point.customer_id) })),
+  };
+}
+
+/** K đang thử trên địa chỉ trang, null khi xem bản chính thức. */
+export const TRIAL_K = [2, 3, 4, 5];
+export const parseTrialK = (text) => TRIAL_K.find((k) => `${k}` === text) ?? null;
 
 /** Giữ ngôi sao trong khung. `outside` cho biết vị trí thật nằm ngoài, đây chỉ là phía gần nhất. */
 export function keepInside(star, width, height, margin = 24) {

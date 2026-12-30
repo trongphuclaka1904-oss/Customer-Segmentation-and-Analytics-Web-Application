@@ -6,6 +6,7 @@ import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.errors import ApiError
 from backend.app.models import Customer, ModelVersion
 from backend.app.schemas import SpendValues
 from backend.app.services.assignments import (
@@ -92,6 +93,26 @@ def similar_customers(session: Session, version: ModelVersion, customer: Custome
         }
         for position, distance in zip(others[nearest], distances.tolist(), strict=True)
     ]
+
+
+def explore_segments(session: Session, version: ModelVersion, k: int) -> dict:
+    """Thử chia lại các khách đã gán thành k cụm. Kết quả chỉ để xem, không lưu ở đâu cả."""
+    package = load_package(version)
+    assigned = load_assigned(session, version)
+    if len(np.unique(assigned.X, axis=0)) <= k:
+        message = f"Cần ít nhất {k + 1} khách có mức chi khác nhau để thử chia thành {k} nhóm."
+        raise ApiError(409, "not_enough_customers", message)
+    segment_ids, silhouette = galaxy.split(package, assigned.X, k)
+    return {
+        "silhouette": silhouette,
+        "segments": profiling.summarize(assigned.X, segment_ids, k),
+        "points": [
+            {"customer_id": customer_id, "segment_id": segment_id}
+            for customer_id, segment_id in zip(
+                assigned.customer_ids, segment_ids.tolist(), strict=True
+            )
+        ],
+    }
 
 
 def spend_highlights(assigned: AssignedCustomers) -> list[tuple[int, str | None]]:

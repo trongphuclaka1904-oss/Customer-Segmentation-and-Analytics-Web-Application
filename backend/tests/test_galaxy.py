@@ -1,10 +1,13 @@
-"""Khách tương tự: đúng như scikit-learn tìm, đúng phiên bản và không ghi gì."""
+"""Khách tương tự và thử đổi K: đúng như scikit-learn tính, đúng phiên bản và không ghi gì."""
 
 import numpy as np
 import pytest
+from sklearn.cluster import KMeans
+from sklearn.metrics import adjusted_rand_score, silhouette_score
 from sklearn.neighbors import NearestNeighbors
+from sqlalchemy import event, func, select
 
-from backend.app.models import Customer
+from backend.app.models import ApiOperation, Customer, CustomerSegment, ModelVersion
 from backend.tests import fake_model
 from ml import galaxy
 from ml.feature_schema import FEATURES, MAX_SPEND
@@ -150,3 +153,98 @@ def test_similar_customers_errors(client, factory, add_customers, spends):
     (factory.model_dir / "v1" / "model.joblib").unlink()
     response = client.get(f"/customers/{ids[0]}/similar")
     assert (response.status_code, response.json()["code"]) == (503, "model_unavailable")
+
+
+# --- GET /segments/explore ---
+
+
+@pytest.mark.parametrize("k", [2, 3, 4, 5])
+def test_explore_matches_scikit_learn(client, add_customers, spends, k):
+    ids = add_customers(spends)
+    body = client.get(f"/segments/explore?k={k}").json()
+    assert (body["model_version"], body["k"]) == ("v1", k)
+    assert [point["customer_id"] for point in body["points"]] == ids
+
+    labels = np.array([point["segment_id"] for point in body["points"]])
+    scaled = fake_model.make_preprocess(spends).transform(spends)
+    expected = KMeans(k, n_init=20, random_state=42).fit_predict(scaled)
+    assert adjusted_rand_score(expected, labels) == 1
+    assert body["silhouette"] == pytest.approx(silhouette_score(scaled, expected))
+
+    totals = spends.sum(axis=1)
+    medians = [np.median(totals[labels == number]) for number in range(k)]
+    assert medians == sorted(medians, reverse=True)
+    for number, segment in enumerate(body["segments"]):
+        assert segment["segment_id"] == number
+        assert segment["count"] == int((labels == number).sum())
+        assert (segment["name"], segment["description"]) == (None, None)
+        median = np.median(spends[labels == number], axis=0)
+        assert list(segment["median_spend"].values()) == median.tolist()
+
+
+def test_explore_repeats_exactly_and_writes_nothing(
+    client, factory, add_customers, spends, session, engine
+):
+    add_customers(spends)
+    tables = (Customer, CustomerSegment, ApiOperation, ModelVersion)
+
+    def count_rows():
+        return [session.scalar(select(func.count()).select_from(table)) for table in tables]
+
+    before = count_rows()
+    summary = client.get("/segments/summary").json()
+    statements = []
+
+    def record(connection, cursor, statement, *args):
+        statements.append(statement.split()[0].upper())
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        first, second = (client.get("/segments/explore?k=4").json() for _ in range(2))
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert first == second
+    assert set(statements) == {"SELECT"}
+    assert count_rows() == before
+    assert client.get("/segments/summary").json() == summary
+
+
+def test_explore_uses_only_customers_assigned_in_that_version(
+    client, factory, add_customers, spends
+):
+    ids = add_customers(spends)
+    factory.version("other", package={"preprocess": fake_model.make_preprocess(spends[:10])})
+    for customer_id in ids[:10]:
+        factory.assign(factory.session.get(Customer, customer_id), 1, "other")
+    body = client.get("/segments/explore?k=2&model_version=other").json()
+    assert body["model_version"] == "other"
+    assert [point["customer_id"] for point in body["points"]] == ids[:10]
+
+
+@pytest.mark.parametrize("query", ["", "?k=1", "?k=6", "?k=abc", "?k=3.5", "?k=3&seed=1"])
+def test_explore_rejects_bad_parameters(client, add_customers, spends, query):
+    add_customers(spends[:10])
+    response = client.get(f"/segments/explore{query}")
+    assert (response.status_code, response.json()["code"]) == (422, "invalid_input")
+
+
+def test_explore_needs_enough_different_customers(client, add_customers):
+    # Bốn khách nhưng chỉ có ba mức chi khác nhau.
+    X = np.array([[1] * 6, [50] * 6, [50] * 6, [900] * 6], dtype="float64")
+    add_customers(X)
+    assert client.get("/segments/explore?k=2").status_code == 200
+    response = client.get("/segments/explore?k=3")
+    assert (response.status_code, response.json()["code"]) == (409, "not_enough_customers")
+    assert "4 khách" in response.json()["message"]
+
+
+def test_explore_without_a_usable_model(client, factory):
+    response = client.get("/segments/explore?k=3")
+    assert (response.status_code, response.json()["code"]) == (503, "no_active_model")
+    factory.version(active=True)
+    (factory.model_dir / "v1" / "model.joblib").unlink()
+    response = client.get("/segments/explore?k=3")
+    assert (response.status_code, response.json()["code"]) == (503, "model_unavailable")
+    factory.version("empty")
+    response = client.get("/segments/explore?k=3&model_version=empty")
+    assert (response.status_code, response.json()["code"]) == (409, "not_enough_customers")

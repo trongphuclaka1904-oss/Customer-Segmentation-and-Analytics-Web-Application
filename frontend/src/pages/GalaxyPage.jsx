@@ -1,16 +1,20 @@
 import { SlidersHorizontal } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 
-import { getSimilarCustomers } from "../api/client.js";
-import { Help, PageHeader, SegmentFilter, VersionSelect } from "../components/common.jsx";
+import { exploreSegments, getSimilarCustomers } from "../api/client.js";
+import {
+  Help, PageHeader, SegmentFilter, SegmentTag, Select, VersionSelect,
+} from "../components/common.jsx";
 import { CustomerLookup } from "../components/customer.jsx";
 import { CustomerPanel } from "../components/CustomerPanel.jsx";
 import { GalaxyMap } from "../components/GalaxyMap.jsx";
 import { SegmentPanel } from "../components/SegmentPanel.jsx";
 import { SimilarCustomers } from "../components/SimilarCustomers.jsx";
 import { AsyncView, Empty } from "../components/status.jsx";
+import { TrialNotice } from "../components/TrialNotice.jsx";
 import { formatNumber, formatPercent, parseCustomerId } from "../lib/format.js";
+import { parseTrialK, TRIAL_K, withTrial } from "../lib/galaxy.js";
 import { useApi } from "../lib/useApi.js";
 import { useSegmentMap } from "../lib/useSegmentMap.js";
 import { useVersions } from "../lib/versions.jsx";
@@ -32,15 +36,28 @@ function Guide() {
 }
 
 function Galaxy({ summary, visualization }) {
-  const { segments } = summary;
-  const { points, explained_variance_ratio: variance } = visualization;
-  // Cụm và khách đang chọn nằm trên địa chỉ trang, nên mở thẳng được từ trang khác.
+  const { model_version: version, overall_median: overallMedian } = summary;
+  const variance = visualization.explained_variance_ratio;
+  // Cụm, khách và K đang thử nằm trên địa chỉ trang, nên mở thẳng được từ trang khác.
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const panel = useRef(null);
+  const trialK = parseTrialK(search.get("k"));
+  const trial = useApi(
+    async (signal) => (trialK === null ? null : exploreSegments(trialK, version, signal)),
+    [trialK, version],
+  );
+  // Đổi K này sang K khác thì giữ màu cũ tới khi có kết quả mới, để bản đồ không nhấp nháy.
+  const explored = trialK !== null && trial.data?.model_version === version ? trial.data : null;
+  const { segments, points } = useMemo(
+    () =>
+      explored
+        ? withTrial(visualization.points, explored)
+        : { segments: summary.segments, points: visualization.points },
+    [explored, summary, visualization],
+  );
   const focused = segments.find((item) => `${item.segment_id}` === search.get("segment"));
   const selectedId = parseCustomerId(search.get("customer"));
-  const version = summary.model_version;
   const [linked, setLinked] = useState(true);
   const similar = useApi(
     async (signal) =>
@@ -49,11 +66,21 @@ function Galaxy({ summary, visualization }) {
   );
   // Trong lúc tải, `data` vẫn là của khách trước nên phải đối chiếu mã trước khi dùng.
   const fresh = similar.data?.customer_id === selectedId && similar.data.model_version === version;
-  const neighbours = fresh ? similar.data.items : null;
+  const pointOf = (id) => points.find((point) => point.customer_id === id);
+  const nameOf = (id) => segments.find((item) => item.segment_id === id)?.name;
+  // Nhóm của khách tương tự lấy từ bản đồ, để luôn cùng màu với ngôi sao kể cả khi đang thử K.
+  const neighbours = fresh
+    ? similar.data.items.map((item) => {
+        const segment = pointOf(item.customer_id)?.segment_id ?? item.segment_id;
+        return { ...item, segment_id: segment, segment_name: nameOf(segment) };
+      })
+    : null;
+  const selected = pointOf(selectedId);
 
   /** Giữ hoặc bỏ từng lựa chọn. `clicked` nghĩa là sao đã ở trước mắt, bản đồ không cần bay tới. */
   function show({ segment, customer }, clicked = false) {
     const next = {};
+    if (trialK !== null) next.k = trialK;
     if (segment !== undefined) next.segment = segment;
     if (customer !== undefined) next.customer = customer;
     setSearch(next, { replace: true, state: { clicked } });
@@ -73,13 +100,20 @@ function Galaxy({ summary, visualization }) {
 
   function find(id) {
     // Khách thuộc cụm khác thì thôi làm nổi cụm đang xem, nếu không ngôi sao cần tìm sẽ bị mờ.
-    const segment = points.find((point) => point.customer_id === id)?.segment_id;
+    const segment = pointOf(id)?.segment_id;
     show({ segment: segment === focused?.segment_id ? segment : undefined, customer: id });
     panel.current.focus();
   }
 
-  const onMap = points.some((point) => point.customer_id === selectedId);
-  if (points.length === 0) {
+  function quitTrial() {
+    panel.current.focus();
+    setSearch(selectedId === null ? {} : { customer: selectedId }, {
+      replace: true,
+      state: { clicked: true },
+    });
+  }
+
+  if (visualization.points.length === 0) {
     return (
       <Empty>
         <p>Phiên bản này chưa có khách nào được gán cụm, nên bản đồ chưa có ngôi sao nào.</p>
@@ -91,6 +125,7 @@ function Galaxy({ summary, visualization }) {
   }
   return (
     <>
+      {trialK !== null && <TrialNotice k={trialK} query={trial} onQuit={quitTrial} />}
       <SegmentFilter
         segments={segments}
         value={focused && `${focused.segment_id}`}
@@ -107,7 +142,7 @@ function Galaxy({ summary, visualization }) {
           <GalaxyMap
             segments={segments}
             points={points}
-            label={`Bản đồ ${formatNumber(points.length)} khách hàng, tô màu theo cụm`}
+            label={`Bản đồ ${formatNumber(points.length)} khách hàng, tô màu theo ${explored ? "nhóm thử" : "cụm"}`}
             focusedId={focused?.segment_id ?? null}
             selectedId={selectedId}
             links={linked ? neighbours?.map((item) => item.customer_id) : undefined}
@@ -122,17 +157,29 @@ function Galaxy({ summary, visualization }) {
         <aside className="panel galaxy-panel" ref={panel} tabIndex={-1} aria-label="Đang chọn">
           {selectedId !== null ? (
             <CustomerPanel id={selectedId} version={version} onClose={back}>
+              {explored && selected && (
+                <p>
+                  Đang thử {explored.k} nhóm thì khách này vào{" "}
+                  <SegmentTag id={selected.segment_id} name={nameOf(selected.segment_id)} />. Cụm ghi
+                  ở trên là kết quả chính thức.
+                </p>
+              )}
               <SimilarCustomers
                 items={neighbours}
                 error={similar.loading ? null : similar.error}
                 onRetry={similar.reload}
                 linked={linked}
-                onLink={onMap ? setLinked : undefined}
+                onLink={selected ? setLinked : undefined}
                 onFind={find}
               />
             </CustomerPanel>
           ) : focused ? (
-            <SegmentPanel segment={focused} overallMedian={summary.overall_median} onClose={back} />
+            <SegmentPanel
+              segment={focused}
+              overallMedian={overallMedian}
+              trial={explored !== null}
+              onClose={back}
+            />
           ) : (
             <Guide />
           )}
@@ -146,6 +193,10 @@ function Galaxy({ summary, visualization }) {
           Việc chia cụm dùng đủ sáu khoản chi, không dùng hai trục này.
         </p>
         <p>
+          Ô <strong>Chia khách thành</strong> cho xem thử nếu chọn số nhóm khác. Silhouette nằm từ −1
+          đến 1, càng cao thì các nhóm càng tách bạch. Kết quả thử không được lưu.
+        </p>
+        <p>
           Cỡ sao có giới hạn hai đầu, nên khách chi rất lớn không che mất khách khác. Muốn xem số
           chính xác, mở <Link to="/customers?sort=total_spend&order=desc">danh sách khách hàng</Link>.
         </p>
@@ -155,8 +206,8 @@ function Galaxy({ summary, visualization }) {
 }
 
 export default function GalaxyPage() {
-  const { name } = useVersions();
-  const [, setSearch] = useSearchParams();
+  const { name, current } = useVersions();
+  const [search, setSearch] = useSearchParams();
   const query = useSegmentMap(name);
   return (
     <div className="night night-page">
@@ -166,6 +217,31 @@ export default function GalaxyPage() {
             <SlidersHorizontal size={18} aria-hidden="true" />
             Thử What-If
           </Link>
+          {current && (
+            <Select
+              label="Chia khách thành"
+              value={parseTrialK(search.get("k")) ?? ""}
+              onChange={(k) =>
+                setSearch(
+                  (params) => {
+                    // Đổi K là chia lại từ đầu nên nhóm đang làm nổi không còn nữa.
+                    params.delete("segment");
+                    if (k === "") params.delete("k");
+                    else params.set("k", k);
+                    return params;
+                  },
+                  { replace: true, state: { clicked: true } },
+                )
+              }
+            >
+              <option value="">{current.k} nhóm (chính thức)</option>
+              {TRIAL_K.map((k) => (
+                <option key={k} value={k}>
+                  Thử {k} nhóm
+                </option>
+              ))}
+            </Select>
+          )}
           {/* Mã cụm của phiên bản khác mang nghĩa khác, nên thôi làm nổi cụm khi đổi phiên bản. */}
           <VersionSelect
             onChange={() =>

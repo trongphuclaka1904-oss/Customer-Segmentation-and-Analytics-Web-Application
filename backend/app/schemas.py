@@ -42,6 +42,10 @@ class PageQuery(VersionQuery):
     page_size: int = Field(20, ge=1, le=100)
 
 
+class ExploreQuery(VersionQuery):
+    k: int = Field(ge=2, le=5, description="Số cụm muốn thử")
+
+
 class CustomerFilter(VersionQuery):
     segment_id: int | None = Field(None, ge=0, le=1000)
     channel: int | None = Field(None, ge=1, le=2)
@@ -187,8 +191,8 @@ class SimilarCustomers(Response):
 
 class SegmentSummary(Response):
     segment_id: int
-    name: str | None
-    description: str | None
+    name: str | None = None
+    description: str | None = None
     count: int
     share: float | None
     spend_share: float | None
@@ -218,6 +222,21 @@ class Visualization(Response):
     model_version: str
     explained_variance_ratio: list[float]
     points: list[Point]
+
+
+class ExploredPoint(Response):
+    customer_id: int
+    segment_id: int
+
+
+class ExploredSegments(Response):
+    """Kết quả thử, không phải của mô hình. Mã cụm ở đây không liên quan tới cụm chính thức."""
+
+    model_version: str = Field(description="Phiên bản cho biết cách chuẩn hóa và những khách nào")
+    k: int
+    silhouette: float
+    segments: list[SegmentSummary]
+    points: list[ExploredPoint]
 
 
 class HistoryItem(Assignment):

@@ -16,16 +16,19 @@ export const MAX_SPEND = 2_147_483_647;
 export const CHANNELS = { 1: "Nhà hàng, khách sạn", 2: "Bán lẻ" };
 export const REGIONS = { 1: "Lisbon", 2: "Porto", 3: "Vùng khác" };
 
-// Ba màu đầu đã kiểm tra với người mù màu. Từ cụm thứ tư phải dựa thêm vào hình dạng và tên.
+// Năm màu đầu đã kiểm tra với người mù màu, cả trên nền tối của Galaxy. Hai màu thứ tư và thứ năm
+// hơi nhạt trên nền trắng, nên từ cụm thứ tư phải dựa thêm vào hình dạng và tên.
 const COLORS = [
-  "#0072b2", "#d55e00", "#009e73", "#8f5ba6", "#7a6a00", "#4d4d4d", "#b0366b", "#5b8db8",
+  "#0072b2", "#d55e00", "#009e73", "#e07bb8", "#c9a800", "#4d4d4d", "#b0366b", "#5b8db8",
 ];
-const SHAPES = ["circle", "triangle", "rect", "rectRot"];
+const SHAPES = ["circle", "triangle", "rect", "rectRot", "cross"];
 
 /** Màu gắn với mã cụm, không đổi theo bộ lọc hay thứ hạng. */
 export const segmentColor = (id) => COLORS[id % COLORS.length];
 export const segmentShape = (id) => SHAPES[id % SHAPES.length];
 export const segmentLabel = (id, name) => name || `Cụm ${id}`;
+/** Nhóm khi thử đổi K gọi bằng chữ cái, để không nhầm với mã cụm chính thức. */
+export const trialLabel = (id) => `Nhóm thử ${String.fromCharCode(65 + id)}`;
 
 /**
  * So từng nhóm hàng với mặt bằng chung, trả về các nhóm chênh rõ rệt nhất.

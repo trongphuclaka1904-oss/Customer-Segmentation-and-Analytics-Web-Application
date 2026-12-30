@@ -56,6 +56,9 @@ export const getSummary = (version, signal) =>
   get("/segments/summary", { model_version: version }, signal);
 export const getVisualization = (version, signal) =>
   get("/segments/visualization", { model_version: version }, signal);
+/** Thử chia lại thành k nhóm, máy chủ không lưu gì. */
+export const exploreSegments = (k, version, signal) =>
+  get("/segments/explore", { k, model_version: version }, signal);
 export const getHistory = (params, signal) => get("/cluster-history", params, signal);
 export const getModelVersions = (signal) => get("/model-versions", {}, signal);
 export const exportCustomers = async (params) =>

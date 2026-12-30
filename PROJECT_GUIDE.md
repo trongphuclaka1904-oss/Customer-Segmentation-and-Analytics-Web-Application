@@ -185,6 +185,7 @@ Giữ bốn bảng `customers`, `model_versions`, `customer_segments`, `api_oper
 | `POST /cluster/preview` | **Mới.** Thử gán sáu khoản chi giả định, kèm tọa độ để vẽ. Không ghi database |
 | `GET /segments/summary` | **Thêm** tỷ trọng chi tiêu của cụm |
 | `GET /segments/visualization` | **Thêm** tổng chi và nhóm hàng chi nhiều nhất của từng khách |
+| `GET /segments/explore` | **Mới.** Thử chia lại thành K cụm (2 đến 5), kèm số khách từng cụm và Silhouette. Không ghi database |
 | `GET /cluster-history` | Giữ nguyên |
 | `GET /model-versions` | **Mới.** Danh sách phiên bản và bảng đánh giá K |
 
@@ -294,7 +295,7 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 
 - [x] Các endpoint ở mục 6, gán cụm, idempotency, `activate_model.py`
 - [x] Bảy màn hình ở mục 7
-- [ ] [Customer Galaxy](#customer-galaxy), giai đoạn G1 đến G7
+- [x] [Customer Galaxy](#customer-galaxy), giai đoạn G1 đến G7
 - [ ] Mở rộng, nếu còn thời gian: phần hiển thị của hai ý tưởng ở dưới
 - [ ] README, slide phần hệ thống, nhật ký AI
 - [ ] Xong khi: các ca API ở [tài liệu 03, mục 9](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md#9-kiểm-thử-và-kế-hoạch-đến-cuối-kỳ) đạt với gói giả, và giao diện đi trọn từ form đến lịch sử
@@ -378,12 +379,12 @@ Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật
 
 **G7. Thử đổi K**
 
-- [ ] `ml/galaxy.py`: hàm chạy K-Means với K từ 2 đến 5, seed cố định, đánh số cụm theo tổng chi trung vị giảm dần
-- [ ] `GET /segments/explore?k=` trả nhãn thử của từng khách, số khách từng cụm và Silhouette, **không lưu vào database**
-- [ ] Bộ chọn K trên Galaxy, có nhãn "Đang thử, không phải kết quả chính thức" và nút quay về bản chính thức
-- [ ] Ghi chú rằng màu của một khách có thể đổi, vì các cụm được chia lại
-- [ ] Từ cụm thứ tư, phân biệt bằng cả hình dạng và tên, không chỉ bằng màu
-- [ ] Xong khi: đổi K thì vị trí sao giữ nguyên, kết quả lặp lại y hệt với cùng K, và số dòng trong cả bốn bảng không đổi
+- [x] `ml/galaxy.py`: hàm chạy K-Means với K từ 2 đến 5, seed cố định, đánh số cụm theo tổng chi trung vị giảm dần
+- [x] `GET /segments/explore?k=` trả nhãn thử của từng khách, số khách từng cụm và Silhouette, **không lưu vào database**
+- [x] Bộ chọn K trên Galaxy, có nhãn "Đang thử, không phải kết quả chính thức" và nút quay về bản chính thức
+- [x] Ghi chú rằng màu của một khách có thể đổi, vì các cụm được chia lại
+- [x] Từ cụm thứ tư, phân biệt bằng cả hình dạng và tên, không chỉ bằng màu
+- [x] Xong khi: đổi K thì vị trí sao giữ nguyên, kết quả lặp lại y hệt với cùng K, và số dòng trong cả bốn bảng không đổi
 
 **Quy tắc:**
 
@@ -392,6 +393,7 @@ Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật
 - Khách trong dữ liệu là nhà hàng, khách sạn và cửa hàng, không phải cá nhân.
 - Không làm: 3D, trò chơi thử thách, đổi sang TypeScript, Tailwind hoặc Plotly.
 - Số liệu chính thức luôn lấy từ phiên bản mô hình đang hoạt động. Kết quả thử ở G5 và G7 không đưa vào báo cáo như kết quả của mô hình.
+- `GET /segments/explore` là chỗ duy nhất chạy K-Means trong request. Kết quả không được lưu và không thay mô hình đang dùng.
 - Xong giai đoạn nào thì đánh dấu ở đây và cập nhật bảng ở mục 6, 7.
 
 ### Phần mở rộng
@@ -442,7 +444,7 @@ Khi thiếu thời gian, cắt theo thứ tự: G7, G6, phần mở rộng, What
 | Chỉ dùng `StandardScaler` | Thêm `log1p` trước khi chuẩn hóa |
 | `ml/train.py` truy vấn qua ORM | `scripts/train_model.py` đọc database rồi gọi `ml/` |
 | Huấn luyện chỉ gán nhãn cho lô nguồn | Kích hoạt sẽ gán lại toàn bộ khách |
-| 7 endpoint | 13 endpoint |
+| 7 endpoint | 14 endpoint |
 | 5 màn hình | 9 màn hình, thêm Chi tiết khách, Mô hình, Galaxy và What-If |
 | Hai người cùng bàn giao qua lại nhiều lần | Hai phần độc lập, gặp nhau qua gói mô hình và các hàm trong `ml/` |
 | Chưa có lệnh chạy chung và khóa phiên bản | `main.py`, `uv.lock`, `.python-version` |

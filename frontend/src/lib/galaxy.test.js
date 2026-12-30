@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  dnaLevel, keepInside, layoutStars, nearestStar, spendAt, starPlacer, starRadius,
+  dnaLevel, keepInside, layoutStars, nearestStar, parseTrialK, spendAt, starPlacer, starRadius,
+  withTrial,
 } from "./galaxy.js";
 
 const point = (pc1, pc2, total_spend = 100) => ({ pc1, pc2, total_spend });
@@ -88,4 +89,26 @@ test("thanh trượt đổi qua lại đúng với mức Spending DNA", () => {
   for (const level of [-3.95, -1.2, 0.35, 3.9]) {
     assert.ok(Math.abs(dnaLevel(spendAt(level, 8000), 8000) - level) < 0.01);
   }
+});
+
+test("thử đổi K chỉ đổi nhóm, không đổi vị trí và cỡ sao", () => {
+  const points = [
+    { customer_id: 7, segment_id: 0, pc1: 0, pc2: 0, total_spend: 10 },
+    { customer_id: 9, segment_id: 2, pc1: 4, pc2: 1, total_spend: 90 },
+  ];
+  const trial = {
+    segments: [{ segment_id: 0, name: null, count: 1 }, { segment_id: 1, name: null, count: 1 }],
+    points: [{ customer_id: 9, segment_id: 0 }, { customer_id: 7, segment_id: 1 }],
+  };
+  const shown = withTrial(points, trial);
+  assert.deepEqual(shown.segments.map((item) => item.name), ["Nhóm thử A", "Nhóm thử B"]);
+  assert.deepEqual(shown.points.map((point) => point.segment_id), [1, 0]);
+  const place = (list) => layoutStars(list, 900, 500).map(({ x, y, radius }) => [x, y, radius]);
+  assert.deepEqual(place(shown.points), place(points));
+  assert.equal(points[0].segment_id, 0);
+});
+
+test("K trên địa chỉ trang chỉ nhận từ 2 đến 5", () => {
+  assert.deepEqual(["2", "5"].map(parseTrialK), [2, 5]);
+  for (const text of [null, "", "1", "6", "3.0", "03", "abc"]) assert.equal(parseTrialK(text), null);
 });

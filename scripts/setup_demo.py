@@ -13,6 +13,8 @@ import psycopg
 from alembic import command
 from alembic.config import Config
 from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
 from sqlalchemy import URL, make_url, text, update
 from sqlalchemy.orm import Session
 
@@ -37,20 +39,6 @@ PATTERNS = [
 ]
 
 DEMO_K = 3
-
-# Bảng đánh giá giả để màn hình Mô hình có nhiều giá trị K. Không dùng số liệu này để báo cáo.
-EVALUATION = [
-    {
-        "preprocessing": preprocessing,
-        "k": k,
-        "silhouette": round(best - 0.04 * abs(k - 3), 3),
-        "inertia": round(3000 / k**0.8, 1),
-        "sizes": [150 // k] * k,
-        "stability_ari": round(0.9 - 0.08 * abs(k - 3), 3),
-    }
-    for preprocessing, best in (("demo-a", 0.35), ("demo-b", 0.45))
-    for k in range(2, 9)
-]
 
 
 def demo_url() -> URL:
@@ -92,6 +80,30 @@ def train_demo_model(X: np.ndarray) -> dict:
     return package
 
 
+def evaluate_demo(X: np.ndarray) -> list[dict]:
+    """Bảng K cho màn hình Mô hình, tính trên khách giả. Riêng độ ổn định là số minh họa."""
+    steps = {
+        "Chỉ StandardScaler (demo)": StandardScaler().fit(X),
+        "log1p + StandardScaler (demo)": fake_model.make_preprocess(X),
+    }
+    rows = []
+    for name, preprocess in steps.items():
+        package = {"preprocess": preprocess}
+        for k in range(2, 9):
+            model = galaxy.fit_segments(package, X, k)
+            rows.append(
+                {
+                    "preprocessing": name,
+                    "k": k,
+                    "silhouette": float(silhouette_score(preprocess.transform(X), model.labels_)),
+                    "inertia": float(model.inertia_),
+                    "sizes": np.bincount(model.labels_).tolist(),
+                    "stability_ari": round(0.9 - 0.08 * abs(k - DEMO_K), 3),
+                }
+            )
+    return rows
+
+
 def activate_demo_version(session: Session, version: str, X: np.ndarray, days_ago: int) -> None:
     """Kích hoạt như thật, rồi lùi thời gian để lịch sử có nhiều mốc khác nhau."""
     package = train_demo_model(X)
@@ -102,7 +114,7 @@ def activate_demo_version(session: Session, version: str, X: np.ndarray, days_ag
         n_samples=len(X),
         explained_variance_ratio=package["pca"].explained_variance_ratio_.tolist(),
         distance_threshold=float(np.percentile(inference.assign(package, X)[1], 99)),
-        evaluation=EVALUATION,
+        evaluation=evaluate_demo(X),
     )
     activate(session, folder)
     moment = datetime.now(UTC).replace(microsecond=0) - timedelta(days=days_ago)
