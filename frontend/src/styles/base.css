@@ -476,7 +476,6 @@ input::placeholder {
   gap: 0.75rem;
   margin: 1rem 0;
   padding: 1rem;
-  /* Nền thông báo luôn sáng, nên chữ luôn tối, kể cả trên trang nền tối. */
   color: #2a1f2e;
   background: #ffffff;
   border: 1px solid var(--line);
@@ -1188,9 +1187,6 @@ figcaption .hint {
   min-height: 3rem;
 }
 
-/* --- Galaxy --- */
-
-/* Trang nền tối chỉ đổi giá trị biến, các thành phần dùng chung không cần viết lại. */
 .night {
   --text: #eaf2fb;
   --muted: #a9bdd3;
@@ -1216,7 +1212,6 @@ main:has(.night-page) {
   background: #08131f;
 }
 
-/* Bảng thông tin luôn có chỗ riêng, để chọn một ngôi sao không làm bản đồ đổi cỡ. */
 .galaxy-layout {
   display: grid;
   grid-template: auto 1fr / minmax(0, 1fr) 20rem;
@@ -1236,7 +1231,6 @@ main:has(.night-page) {
 }
 
 .galaxy-figure {
-  /* Bảng dài hơn màn hình thì bản đồ vẫn nằm trong tầm mắt khi cuộn. */
   position: sticky;
   top: 1rem;
   grid-area: 1 / 1 / 3 / 2;
@@ -1262,12 +1256,10 @@ main:has(.night-page) {
   inset: 0;
 }
 
-/* Quầng sáng chồng lên nhau nên chỗ đông khách tự sáng hơn, không cần vẽ thêm vùng cụm. */
 .galaxy-halos {
   mix-blend-mode: screen;
 }
 
-/* Viền màu nền tách các sao nằm sát nhau. */
 .galaxy-stars {
   stroke: var(--page);
   stroke-width: 1.5px;
@@ -1299,7 +1291,6 @@ main:has(.night-page) {
   pointer-events: none;
 }
 
-/* Màu và nét khác hẳn vòng của khách đang chọn, vì đây không phải khách thật. */
 .ghost-ring {
   fill: color-mix(in srgb, var(--page) 70%, transparent);
   stroke: #ffffff;
@@ -1470,7 +1461,6 @@ main:has(.night-page) {
 .dna text {
   font-size: 12px;
   fill: var(--text);
-  /* Viền màu nền để số vẫn đọc được khi nằm trên các đường kẻ. */
   stroke: var(--surface);
   stroke-width: 4px;
   paint-order: stroke;
@@ -1510,7 +1500,6 @@ main:has(.night-page) {
   margin-bottom: 0.75rem;
 }
 
-/* Lối vào Galaxy trên trang nền sáng, lấy lại màu trời đêm để người xem nhận ra. */
 .galaxy-banner {
   display: flex;
   flex-wrap: wrap;
@@ -1561,9 +1550,6 @@ main:has(.night-page) {
   }
 }
 
-/* --- What-If --- */
-
-/* Bản đồ, thanh trượt và kết quả cùng nằm trong một màn hình, để kéo là thấy ngay. */
 .what-if {
   display: grid;
   grid-template: auto 1fr / minmax(0, 1fr) 20rem;
@@ -1670,8 +1656,6 @@ input[type="range"] {
   transition: opacity 0.2s 0.4s;
 }
 
-/* --- Màn hình hẹp --- */
-
 @media (max-width: 68rem) {
   .headline {
     padding: 0 0 1.25rem;
@@ -1709,7 +1693,6 @@ input[type="range"] {
     grid-area: auto;
   }
 
-  /* Bản đồ ở lại trên cùng khi kéo các thanh trượt bên dưới. */
   .what-if .galaxy-figure {
     position: sticky;
     top: 0;

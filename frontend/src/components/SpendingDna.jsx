@@ -4,10 +4,8 @@ import { DNA_LIMIT, dnaLevel } from "../lib/galaxy.js";
 import { FeatureIcon } from "./icons.jsx";
 
 const RADIUS = 96;
-/** Vòng trong cùng là ×1/4, không ghi nhãn vì hình của khách thường nằm đè lên đó. */
 const RINGS = [[-2], [0, "×1"], [2, "×4"], [4, "×16"]];
 
-/** Vị trí trên trục thứ `index`, trục đầu tiên hướng thẳng lên. */
 function corner(index, distance) {
   const angle = (index / FEATURES.length) * 2 * Math.PI - Math.PI / 2;
   return [Math.cos(angle) * distance, Math.sin(angle) * distance];
@@ -18,11 +16,6 @@ const distanceOf = (level) => (RADIUS * (level + DNA_LIMIT)) / (2 * DNA_LIMIT);
 const outline = (levelOf) =>
   FEATURES.map(({ key }, index) => corner(index, distanceOf(levelOf(key))).join()).join(" ");
 
-/**
- * Hình dạng chi tiêu trên sáu trục, mỗi trục là tỷ lệ so với mặt bằng chung.
- * Dùng thang nhân, nên gấp bốn và bằng một phần tư cách vòng ×1 một đoạn như nhau.
- * `reference` là đường đối chiếu, có thể để trống.
- */
 export function DnaChart({ label, description, values, reference, baseline, color }) {
   return (
     <figure className="dna">
@@ -83,7 +76,6 @@ export function DnaChart({ label, description, values, reference, baseline, colo
   );
 }
 
-/** Biểu đồ kèm bảng số. */
 export function SpendingDna(props) {
   const { values, baseline } = props;
   return (

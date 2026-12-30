@@ -1,5 +1,3 @@
-"""Khách tương tự và thử đổi K: đúng như scikit-learn tính, đúng phiên bản và không ghi gì."""
-
 import numpy as np
 import pytest
 from sklearn.cluster import KMeans
@@ -14,7 +12,6 @@ from ml.feature_schema import FEATURES, MAX_SPEND
 
 
 def random_spends(count: int) -> np.ndarray:
-    """Phân bố lệch phải và nhiều số 0, giống dữ liệu thật."""
     rng = np.random.default_rng(7)
     X = rng.lognormal(8, 1.3, (count, 6)).astype("int64")
     X[rng.random(X.shape) < 0.03] = 0
@@ -28,8 +25,6 @@ def spends() -> np.ndarray:
 
 @pytest.fixture
 def add_customers(factory):
-    """Tạo khách theo từng dòng của X, gán hết vào cụm 0 của v1."""
-
     def add(X: np.ndarray) -> list[int]:
         factory.version(active=True, package={"preprocess": fake_model.make_preprocess(X)})
         customers = [
@@ -40,9 +35,6 @@ def add_customers(factory):
         return [customer.id for customer in customers]
 
     return add
-
-
-# --- ml/galaxy.py ---
 
 
 def test_most_similar_matches_scikit_learn():
@@ -58,7 +50,6 @@ def test_most_similar_matches_scikit_learn():
 
 
 def test_most_similar_ignores_the_original_scale():
-    """Khách nhỏ chi gấp đôi khác nhiều hơn khách lớn chi thêm cùng số tiền."""
     X = np.array([[100_000] * 6, [101_000] * 6, [1_000] * 6, [2_000] * 6], dtype="float64")
     package = {"preprocess": fake_model.make_preprocess(X)}
     _, close = galaxy.most_similar(package, X[0], X[1:2], 1)
@@ -82,14 +73,10 @@ def test_fit_segments_orders_by_median_total_and_repeats_exactly():
     model = galaxy.fit_segments(package, X, 4)
     medians = [np.median(X.sum(axis=1)[model.labels_ == number]) for number in range(4)]
     assert medians == sorted(medians, reverse=True)
-    # Tâm cụm cũng phải đổi thứ tự theo nhãn, nếu không khách mới sẽ bị gán nhầm cụm.
     scaled = package["preprocess"].transform(X)
     assert model.transform(scaled).argmin(axis=1).tolist() == model.labels_.tolist()
     again = galaxy.fit_segments(package, X, 4)
     assert again.labels_.tolist() == model.labels_.tolist()
-
-
-# --- GET /customers/{id}/similar ---
 
 
 def test_similar_customers_match_scikit_learn(client, add_customers, spends):
@@ -121,7 +108,6 @@ def test_only_assigned_customers_are_suggested(client, factory, add_customers, s
     twin = factory.customer(**first)
     nearest = [item["customer_id"] for item in client.get(f"/customers/{ids[0]}/similar").json()["items"]]
     assert twin.id not in nearest
-    # Khách chưa gán vẫn hỏi được, và khách giống hệt có khoảng cách 0.
     body = client.get(f"/customers/{twin.id}/similar").json()
     assert (body["items"][0]["customer_id"], body["items"][0]["distance"]) == (ids[0], 0)
 
@@ -153,9 +139,6 @@ def test_similar_customers_errors(client, factory, add_customers, spends):
     (factory.model_dir / "v1" / "model.joblib").unlink()
     response = client.get(f"/customers/{ids[0]}/similar")
     assert (response.status_code, response.json()["code"]) == (503, "model_unavailable")
-
-
-# --- GET /segments/explore ---
 
 
 @pytest.mark.parametrize("k", [2, 3, 4, 5])
@@ -229,7 +212,6 @@ def test_explore_rejects_bad_parameters(client, add_customers, spends, query):
 
 
 def test_explore_needs_enough_different_customers(client, add_customers):
-    # Bốn khách nhưng chỉ có ba mức chi khác nhau.
     X = np.array([[1] * 6, [50] * 6, [50] * 6, [900] * 6], dtype="float64")
     add_customers(X)
     assert client.get("/segments/explore?k=2").status_code == 200

@@ -3,7 +3,6 @@ import { FlaskConical, RotateCcw } from "lucide-react";
 import { formatDecimal } from "../lib/format.js";
 import { ErrorBox } from "./status.jsx";
 
-/** Luôn hiện khi đang thử đổi K, để không ai nhầm kết quả thử với kết quả của mô hình. */
 export function TrialNotice({ k, query, onQuit }) {
   const { data, error, loading, reload } = query;
   const done = !loading && data?.k === k;

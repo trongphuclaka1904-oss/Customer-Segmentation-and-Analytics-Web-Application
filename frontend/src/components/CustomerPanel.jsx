@@ -29,10 +29,6 @@ function Assigned({ customer, children }) {
   );
 }
 
-/**
- * Hồ sơ tóm tắt của ngôi sao đang chọn, đọc theo cùng phiên bản mô hình với bản đồ.
- * `children` là phần khách tương tự, đặt gần đầu bảng vì đi kèm đường nối trên bản đồ.
- */
 export function CustomerPanel({ id, version, onClose, children }) {
   const query = useApi((signal) => getCustomer(id, version, signal), [id, version]);
   return (

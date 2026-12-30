@@ -11,7 +11,6 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 test("bố cục giữ đúng tỷ lệ khoảng cách, nằm trong khung và chừa chỗ cho nút phóng to", () => {
   const stars = layoutStars([point(0, 0), point(4, 0), point(0, 3), point(-6, 1)], 1000, 400);
-  // Khoảng cách gốc là 4, 3 và 5.
   const unit = distance(stars[0], stars[1]) / 4;
   assert.ok(Math.abs(distance(stars[0], stars[2]) / 3 - unit) < 1e-9);
   assert.ok(Math.abs(distance(stars[1], stars[2]) / 5 - unit) < 1e-9);
@@ -50,9 +49,7 @@ test("chọn sao gần con trỏ nhất, trong tầm với tính theo màn hình
   assert.equal(at(106, 100), 2);
   assert.equal(at(100, 121), 1);
   assert.equal(at(100, 123), undefined);
-  // Phóng to bốn lần thì cùng khoảng cách trong tọa độ gốc đã thành xa gấp bốn trên màn hình.
   assert.equal(at(100, 110, 4), undefined);
-  // Sao lớn hơn tầm với thì bấm vào đâu trên sao cũng trúng.
   assert.equal(at(335, 100), 3);
   assert.equal(nearestStar([], 0, 0, 1), undefined);
 });
@@ -63,7 +60,6 @@ test("mức Spending DNA đối xứng quanh mặt bằng chung và có giới h
   assert.equal(dnaLevel(25, 100), -2);
   assert.equal(dnaLevel(1e9, 1), 4);
   assert.equal(dnaLevel(0, 100), -4);
-  // Trung vị chung có thể bằng 0 khi hơn nửa số khách không mua nhóm hàng đó.
   assert.equal(dnaLevel(0, 0), 0);
   assert.equal(dnaLevel(5, 0), 4);
 });

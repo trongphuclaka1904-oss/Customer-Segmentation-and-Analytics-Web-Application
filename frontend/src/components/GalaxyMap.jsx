@@ -10,7 +10,6 @@ import { segmentPath, SegmentMark } from "./common.jsx";
 
 const ARROWS = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80] };
 
-/** Quầng sáng và lõi sao của một cụm. Lõi sáng ở giữa nhưng phần lớn vẫn đúng màu cụm. */
 function SegmentGradients({ id }) {
   const color = segmentColor(id);
   return (
@@ -27,14 +26,11 @@ function SegmentGradients({ id }) {
   );
 }
 
-/** Đặt hình bán kính 5 đơn vị vào chỗ của ngôi sao. --star-scale do bản đồ đổi khi phóng to. */
 const place = ({ x, y, radius }) =>
   `translate(${x}px, ${y}px) scale(calc(${radius / 5} * var(--star-scale)))`;
 
-/** Khi đang xem một cụm thì chỉ sao của cụm đó sáng và bấm được. */
 const isActive = (star, focusedId) => focusedId === null || star.segment_id === focusedId;
 
-/** Tách riêng để không phải vẽ lại hàng trăm sao mỗi khi kéo hoặc rê chuột. */
 const StarField = memo(function StarField({ segments, stars, focusedId }) {
   const fade = (star) => (isActive(star, focusedId) ? undefined : "faded");
   return (
@@ -44,7 +40,6 @@ const StarField = memo(function StarField({ segments, stars, focusedId }) {
           <SegmentGradients key={item.segment_id} id={item.segment_id} />
         ))}
       </defs>
-      {/* Vẽ hết quầng sáng trước, để không quầng nào phủ lên lõi của sao khác. */}
       <g className="galaxy-halos">
         {stars.map((star) => (
           <circle
@@ -58,7 +53,6 @@ const StarField = memo(function StarField({ segments, stars, focusedId }) {
       </g>
       <g className="galaxy-stars">
         {stars.map((star) => (
-          // Hình của cụm nằm trong khung 12 x 12, tâm ở (6, 6).
           <g
             key={star.customer_id}
             className={fade(star)}
@@ -74,10 +68,6 @@ const StarField = memo(function StarField({ segments, stars, focusedId }) {
   );
 });
 
-/**
- * Thông tin nhanh cạnh ngôi sao. Bảng bên phải đã có đủ nên trình đọc màn hình bỏ qua phần này.
- * `docked` đưa thông tin lên góc phía đối diện, để không che các khách đang được nối.
- */
 function StarTooltip({ star, name, x, y, width, height, docked }) {
   const top = FEATURES.find(({ key }) => key === star.top_feature);
   const right = x > width / 2;
@@ -98,10 +88,6 @@ function StarTooltip({ star, name, x, y, width, height, docked }) {
   );
 }
 
-/**
- * Khách giả định. Viền đứt và nhãn đi kèm để không nhầm với khách thật.
- * Phần dời chỗ tách khỏi phần co giãn, nên ngôi sao trượt tới chỗ mới mà không trễ khi phóng to.
- */
 function GhostStar({ star, name, k, width, height }) {
   const radius = star.radius * k * starScale(k);
   const ring = radius + 9;
@@ -125,7 +111,6 @@ function GhostStar({ star, name, k, width, height }) {
   );
 }
 
-/** Nối khách đang chọn với các khách giống nhất. Đường dừng ở mép vòng tròn để không che sao. */
 function Links({ from, to }) {
   return (
     <g className="galaxy-links">
@@ -175,12 +160,6 @@ function ZoomControls({ k, commands }) {
   );
 }
 
-/**
- * Mỗi khách là một ngôi sao: vị trí theo PCA, màu và hình theo cụm, cỡ theo tổng chi.
- * `flight` đổi giá trị thì bản đồ bay tới khách đang chọn, để trống thì đứng yên.
- * `links` là mã các khách được nối với khách đang chọn.
- * `ghost` là khách giả định, chỉ được vẽ thêm chứ không làm các sao khác dời chỗ.
- */
 export function GalaxyMap({
   segments, points, label, focusedId = null, selectedId, flight, links = [], ghost, onSelect,
 }) {
@@ -190,7 +169,6 @@ export function GalaxyMap({
   const placer = useMemo(() => starPlacer(points, width, height), [points, width, height]);
   const stars = useMemo(() => (width > 0 ? points.map(placer) : []), [points, placer, width]);
   const selected = stars.find((star) => star.customer_id === selectedId);
-  // Khi có khách giả định thì chỉ hiện thông tin lúc rê chuột, để không che ngôi sao đang di chuyển.
   const pointed =
     stars.find((star) => star.customer_id === hoveredId) ?? (ghost ? undefined : selected);
 

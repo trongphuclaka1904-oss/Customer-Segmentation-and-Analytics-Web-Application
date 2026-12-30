@@ -48,7 +48,6 @@ def demo_environment() -> dict[str, str]:
 def make_customers() -> list[Customer]:
     rng = np.random.default_rng(42)
     spends = np.vstack(
-        # 0.9 cho độ phân tán và Silhouette gần với dữ liệu UCI, nên các cụm cũng nằm sát nhau.
         [np.array(typical) * rng.lognormal(0, 0.9, (count, 6)) for typical, count in PATTERNS]
     )
     rng.shuffle(spends)
@@ -63,7 +62,6 @@ def make_customers() -> list[Customer]:
 
 
 def train_demo_model(X: np.ndarray) -> dict:
-    """Gói cùng định dạng với gói thật, để Galaxy chạy đúng như khi có mô hình thật."""
     package = {"preprocess": fake_model.make_preprocess(X)}
     package["pca"] = PCA(2, random_state=galaxy.SEED).fit(package["preprocess"].transform(X))
     package["kmeans"] = galaxy.fit_segments(package, X, DEMO_K)
@@ -71,7 +69,6 @@ def train_demo_model(X: np.ndarray) -> dict:
 
 
 def evaluate_demo(X: np.ndarray) -> list[dict]:
-    """Bảng K cho màn hình Mô hình, tính trên khách giả. Riêng độ ổn định là số minh họa."""
     steps = {
         "Chỉ StandardScaler (demo)": StandardScaler().fit(X),
         "log1p + StandardScaler (demo)": fake_model.make_preprocess(X),
@@ -95,7 +92,6 @@ def evaluate_demo(X: np.ndarray) -> list[dict]:
 
 
 def activate_demo_version(session: Session, version: str, X: np.ndarray, days_ago: int) -> None:
-    """Kích hoạt như thật, rồi lùi thời gian để lịch sử có nhiều mốc khác nhau."""
     package = train_demo_model(X)
     folder = fake_model.write_package(
         DEMO_MODEL_DIR,

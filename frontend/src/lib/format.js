@@ -20,7 +20,6 @@ export function parseSpend(text) {
   return null;
 }
 
-/** Kiểm tra số tiền trong ô nhập: {amount, error}, đúng một trong hai là null. */
 export function readSpend(text) {
   const amount = parseSpend(text);
   if (text.trim() === "") return { amount: null, error: "Hãy nhập số tiền, nhập 0 nếu không mua." };
@@ -33,5 +32,4 @@ export function readSpend(text) {
   return { amount, error: null };
 }
 
-/** Mã khách trên địa chỉ trang, null khi bỏ trống hoặc không phải số. */
 export const parseCustomerId = (text) => (/^\d{1,15}$/.test(text ?? "") ? Number(text) : null);

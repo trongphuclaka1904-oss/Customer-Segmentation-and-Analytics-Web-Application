@@ -38,7 +38,6 @@ function Guide() {
 function Galaxy({ summary, visualization }) {
   const { model_version: version, overall_median: overallMedian } = summary;
   const variance = visualization.explained_variance_ratio;
-  // Cụm, khách và K đang thử nằm trên địa chỉ trang, nên mở thẳng được từ trang khác.
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const panel = useRef(null);
@@ -47,7 +46,6 @@ function Galaxy({ summary, visualization }) {
     async (signal) => (trialK === null ? null : exploreSegments(trialK, version, signal)),
     [trialK, version],
   );
-  // Đổi K này sang K khác thì giữ màu cũ tới khi có kết quả mới, để bản đồ không nhấp nháy.
   const explored = trialK !== null && trial.data?.model_version === version ? trial.data : null;
   const { segments, points } = useMemo(
     () =>
@@ -64,11 +62,9 @@ function Galaxy({ summary, visualization }) {
       selectedId === null ? null : getSimilarCustomers(selectedId, version, signal),
     [selectedId, version],
   );
-  // Trong lúc tải, `data` vẫn là của khách trước nên phải đối chiếu mã trước khi dùng.
   const fresh = similar.data?.customer_id === selectedId && similar.data.model_version === version;
   const pointOf = (id) => points.find((point) => point.customer_id === id);
   const nameOf = (id) => segments.find((item) => item.segment_id === id)?.name;
-  // Nhóm của khách tương tự lấy từ bản đồ, để luôn cùng màu với ngôi sao kể cả khi đang thử K.
   const neighbours = fresh
     ? similar.data.items.map((item) => {
         const segment = pointOf(item.customer_id)?.segment_id ?? item.segment_id;
@@ -77,7 +73,6 @@ function Galaxy({ summary, visualization }) {
     : null;
   const selected = pointOf(selectedId);
 
-  /** Giữ hoặc bỏ từng lựa chọn. `clicked` nghĩa là sao đã ở trước mắt, bản đồ không cần bay tới. */
   function show({ segment, customer }, clicked = false) {
     const next = {};
     if (trialK !== null) next.k = trialK;
@@ -86,9 +81,7 @@ function Galaxy({ summary, visualization }) {
     setSearch(next, { replace: true, state: { clicked } });
   }
 
-  /** Lùi một bậc: từ khách về cụm đang xem, từ cụm về toàn bộ khách. */
   function back() {
-    // Nút vừa bấm sắp biến mất, nên giữ tiêu điểm lại ở bảng.
     if (panel.current.contains(document.activeElement)) panel.current.focus();
     show({ segment: selectedId === null ? undefined : focused?.segment_id });
   }
@@ -99,7 +92,6 @@ function Galaxy({ summary, visualization }) {
   }
 
   function find(id) {
-    // Khách thuộc cụm khác thì thôi làm nổi cụm đang xem, nếu không ngôi sao cần tìm sẽ bị mờ.
     const segment = pointOf(id)?.segment_id;
     show({ segment: segment === focused?.segment_id ? segment : undefined, customer: id });
     panel.current.focus();
@@ -224,7 +216,6 @@ export default function GalaxyPage() {
               onChange={(k) =>
                 setSearch(
                   (params) => {
-                    // Đổi K là chia lại từ đầu nên nhóm đang làm nổi không còn nữa.
                     params.delete("segment");
                     if (k === "") params.delete("k");
                     else params.set("k", k);
@@ -242,7 +233,6 @@ export default function GalaxyPage() {
               ))}
             </Select>
           )}
-          {/* Mã cụm của phiên bản khác mang nghĩa khác, nên thôi làm nổi cụm khi đổi phiên bản. */}
           <VersionSelect
             onChange={() =>
               setSearch(

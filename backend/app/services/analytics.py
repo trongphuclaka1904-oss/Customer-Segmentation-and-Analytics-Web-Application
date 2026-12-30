@@ -65,13 +65,11 @@ def project_customers(assigned: AssignedCustomers, version: ModelVersion) -> np.
 
 
 def preview_customer(version: ModelVersion, spend: SpendValues) -> dict:
-    """Thử sáu khoản chi giả định. Hàm không nhận session nên không thể ghi vào database."""
     pc1, pc2 = inference.project(load_package(version), spend_matrix([spend]))[0].tolist()
     return predict_one(version, spend) | {"pc1": pc1, "pc2": pc2}
 
 
 def similar_customers(session: Session, version: ModelVersion, customer: Customer) -> list[dict]:
-    """Các khách chi giống nhất, chỉ tìm trong khách đã gán vì đó là những ngôi sao có trên bản đồ."""
     package = load_package(version)
     assigned = load_assigned(session, version)
     others = np.flatnonzero(np.array(assigned.customer_ids) != customer.id)
@@ -91,7 +89,6 @@ def similar_customers(session: Session, version: ModelVersion, customer: Custome
 
 
 def explore_segments(session: Session, version: ModelVersion, k: int) -> dict:
-    """Thử chia lại các khách đã gán thành k cụm. Kết quả chỉ để xem, không lưu ở đâu cả."""
     package = load_package(version)
     assigned = load_assigned(session, version)
     if len(np.unique(assigned.X, axis=0)) <= k:
@@ -111,7 +108,6 @@ def explore_segments(session: Session, version: ModelVersion, k: int) -> dict:
 
 
 def spend_highlights(assigned: AssignedCustomers) -> list[tuple[int, str | None]]:
-    """Tổng chi và nhóm hàng chi nhiều nhất của từng khách. Bằng nhau thì lấy nhóm đứng trước."""
     totals = assigned.X.sum(axis=1).tolist()
     tops = assigned.X.argmax(axis=1).tolist()
     return [

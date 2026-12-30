@@ -52,14 +52,12 @@ def install(monkeypatch) -> None:
 
 
 def make_preprocess(X):
-    """Bước chuẩn hóa thật: log1p rồi StandardScaler, đúng định dạng đã thống nhất với gói thật."""
     return make_pipeline(FunctionTransformer(np.log1p), StandardScaler()).fit(X)
 
 
 def write_package(
     root: Path, version: str = "fake-v1", /, package: dict | None = None, **overrides
 ) -> Path:
-    """Bỏ trống `package` thì ba bước chỉ là chữ, đủ dùng khi các hàm ML cũng là hàm giả."""
     folder = root / version
     folder.mkdir()
     package = package or dict.fromkeys(("preprocess", "kmeans", "pca"), "fake")

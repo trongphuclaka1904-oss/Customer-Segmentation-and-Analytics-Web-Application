@@ -6,7 +6,6 @@ import { formatNumber } from "../lib/format.js";
 import { CloseButton, SegmentFacts, SegmentMark } from "./common.jsx";
 import { SpendingDna } from "./SpendingDna.jsx";
 
-/** Chân dung của cụm đang xem trên Galaxy. `trial` là nhóm đang thử, chưa có danh sách khách. */
 export function SegmentPanel({ segment, overallMedian, trial, onClose }) {
   const { segment_id: id, name, description, count } = segment;
   return (

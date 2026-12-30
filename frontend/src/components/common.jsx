@@ -73,7 +73,6 @@ export function SegmentFacts({ segment }) {
       <div>
         <dt>Tỷ trọng chi</dt>
         <dd>{formatPercent(spendShare)}</dd>
-        {/* Tỷ trọng chi chia tỷ trọng khách chính là mức chi mỗi khách so với bình quân. */}
         {share > 0 && <dd>{formatRatio(spendShare / share)} mức chi bình quân</dd>}
       </div>
     </dl>
@@ -120,7 +119,6 @@ export function SuccessMessage({ children }) {
   );
 }
 
-/** Nút đóng ở góc bảng thông tin. */
 export function CloseButton({ onClick }) {
   return (
     <button type="button" className="quiet close" aria-label="Bỏ chọn" onClick={onClick}>

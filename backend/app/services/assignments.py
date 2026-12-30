@@ -31,7 +31,6 @@ def predict(version: ModelVersion, X: np.ndarray) -> tuple[np.ndarray, np.ndarra
 
 
 def predict_one(version: ModelVersion, spend: Customer | SpendValues) -> dict:
-    """Kết quả gán một khách. Gán thật và thử trước đều gọi hàm này nên luôn ra cùng kết quả."""
     segment_ids, distances = predict(version, spend_matrix([spend]))
     segment_id, distance = int(segment_ids[0]), float(distances[0])
     return {

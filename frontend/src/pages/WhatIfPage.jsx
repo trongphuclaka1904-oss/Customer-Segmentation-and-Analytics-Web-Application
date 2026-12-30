@@ -22,10 +22,8 @@ import { useVersions } from "../lib/versions.jsx";
 
 const bySpend = (valueOf) => Object.fromEntries(FEATURES.map(({ key }) => [key, valueOf(key)]));
 
-/** Một khoản chi: kéo thanh trượt để thử nhanh, hoặc gõ thẳng con số. */
 function SpendControl({ feature: { key, label }, text, amount, baseline, error, onChange }) {
   const ratio = baseline > 0 ? formatRatio(amount / baseline) : null;
-  // Khi mặt bằng chung bằng 0, thanh trượt không có mốc để nhân nên tạm lấy mốc 1.
   const scale = baseline || 1;
   return (
     <div className="spend-control">
@@ -71,7 +69,6 @@ function SpendControl({ feature: { key, label }, text, amount, baseline, error, 
   );
 }
 
-/** Lưu bộ số đang thử thành khách thật. Máy chủ tự gán lại, không dùng kết quả thử. */
 function SaveBox({ spend, valid, version }) {
   const { active, showAssigned } = useVersions();
   const [sending, setSending] = useState(false);
@@ -89,7 +86,6 @@ function SaveBox({ spend, valid, version }) {
       keeper.succeeded();
       setSaved({ id, spend, assignment });
       showAssigned(assignment.model_version);
-      // Nút vừa bấm sắp biến mất, nên đưa tiêu điểm tới thông báo.
       box.current.focus();
     } catch (failure) {
       setError(failure);
@@ -98,7 +94,6 @@ function SaveBox({ spend, valid, version }) {
     }
   }
 
-  // Đổi số khác thì đó là một khách khác, nên thông báo cũ không còn đúng nữa.
   const done = saved?.spend === spend ? saved : null;
   const canSave = active?.version === version;
   return (
@@ -137,7 +132,6 @@ function SaveBox({ spend, valid, version }) {
   );
 }
 
-/** Khách có sẵn đổi mức chi thì có chuyển cụm không. */
 function Move({ customer, prediction }) {
   if (!customer?.assignment) return null;
   const { segment_id: id, segment_name: name } = customer.assignment;
@@ -155,7 +149,6 @@ function Lab({ customer, summary, visualization }) {
   const [initial] = useState(() =>
     bySpend((key) => (customer ? customer[key] : Math.round(baseline[key]))),
   );
-  // `texts` là chữ trong ô nhập, `spend` là bộ số hợp lệ gần nhất.
   const [texts, setTexts] = useState(() => bySpend((key) => formatNumber(initial[key])));
   const [spend, setSpend] = useState(initial);
   const errors = bySpend((key) => readSpend(texts[key]).error);
@@ -170,7 +163,6 @@ function Lab({ customer, summary, visualization }) {
     setTexts((previous) => ({ ...previous, [key]: text }));
     const { amount } = readSpend(text);
     if (amount === null) return;
-    // Giữ nguyên bộ số cũ khi giá trị không đổi, để không gọi API thừa.
     setSpend((previous) => (previous[key] === amount ? previous : { ...previous, [key]: amount }));
   }
 
@@ -222,7 +214,6 @@ function Lab({ customer, summary, visualization }) {
       <section className="panel galaxy-panel" aria-busy={query.loading || sent !== spend}>
         <h2>Kết quả dự đoán</h2>
         {query.error && <ErrorBox error={query.error} onRetry={query.reload} />}
-        {/* Chỉ mờ đi khi máy chủ trả lời chậm, để kéo bình thường không bị nhấp nháy. */}
         <div className={query.loading ? "late" : undefined}>
           <p role="status">
             {prediction && (

@@ -4,7 +4,6 @@ import { CHANNELS, REGIONS } from "../lib/domain.js";
 import { formatDecimal, formatNumber, formatTime } from "../lib/format.js";
 import { Warning } from "./status.jsx";
 
-/** Tìm thẳng một khách khi đã biết mã. */
 export function CustomerLookup({ label = "Tìm theo mã khách", onFind }) {
   function submit(event) {
     event.preventDefault();
@@ -32,7 +31,6 @@ export function CustomerLookup({ label = "Tìm theo mã khách", onFind }) {
   );
 }
 
-/** Khách này có điển hình cho cụm không, nói bằng lời trước rồi mới tới con số. */
 export function Fit({ customer }) {
   const distance = customer.distance_to_center;
   if (distance === null) {

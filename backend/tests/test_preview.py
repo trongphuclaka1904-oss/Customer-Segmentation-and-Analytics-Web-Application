@@ -1,5 +1,3 @@
-"""Thử gán sáu khoản chi giả định: phải giống gán thật và không ghi gì."""
-
 import pytest
 from sqlalchemy import event, func, select
 
@@ -85,6 +83,5 @@ def test_preview_rejects_bad_spend(client, factory, value):
 def test_preview_lists_missing_and_unknown_fields(client, factory):
     factory.version(active=True)
     assert set(client.post("/cluster/preview", json={}).json()["fields"]) == set(FEATURES)
-    # Kênh và vùng không tham gia chia cụm, nhận vào sẽ khiến người gọi tưởng là có ảnh hưởng.
     response = client.post("/cluster/preview", json=SPEND | {"channel": 1})
     assert list(response.json()["fields"]) == ["channel"]

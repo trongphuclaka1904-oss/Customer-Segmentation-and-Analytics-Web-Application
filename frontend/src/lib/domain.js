@@ -20,7 +20,6 @@ const SHAPES = ["circle", "triangle", "rect", "rectRot", "cross"];
 export const segmentColor = (id) => COLORS[id % COLORS.length];
 export const segmentShape = (id) => SHAPES[id % SHAPES.length];
 export const segmentLabel = (id, name) => name || `Cụm ${id}`;
-/** Nhóm khi thử đổi K gọi bằng chữ cái, để không nhầm với mã cụm chính thức. */
 export const trialLabel = (id) => `Nhóm thử ${String.fromCharCode(65 + id)}`;
 
 export function compareSpend(values, baseline) {

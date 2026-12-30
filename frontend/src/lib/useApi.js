@@ -11,7 +11,6 @@ export function useApi(load, deps) {
       .then((data) => ({ data, error: null }))
       .catch((error) => ({ data: null, error }))
       .then((result) => {
-        // Dữ liệu có thể vừa về xong thì yêu cầu mới bị hủy, nên kiểm tra cả khi thành công.
         if (!controller.signal.aborted) setState({ ...result, loading: false });
       });
     return () => controller.abort();

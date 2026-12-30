@@ -3,10 +3,6 @@ import { formatDecimal } from "../lib/format.js";
 import { SegmentMark } from "./common.jsx";
 import { ErrorBox } from "./status.jsx";
 
-/**
- * Những khách chi giống nhất, bấm vào để chuyển sang khách đó.
- * `items` là null khi chưa có kết quả. `onLink` để trống khi khách này không có ngôi sao để nối.
- */
 export function SimilarCustomers({ items, error, onRetry, linked, onLink, onFind }) {
   return (
     <section className="similar">
