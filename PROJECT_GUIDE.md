@@ -31,9 +31,9 @@ Luồng chính: Tổng quan → chọn cụm → danh sách khách của cụm �
 | 4 | Kích hoạt phiên bản mới thì gán lại toàn bộ khách | Khách nhập từ form không bị mất nhãn | Áp dụng |
 | 5 | Giữ React, Alembic, `api/` và `services/` | Đã thống nhất ở giữa kỳ, phù hợp quy mô | Áp dụng |
 | 6 | Mỗi file chỉ có một chủ, hai phần làm độc lập và chỉ merge ở bước cuối | Không ai phải chờ hoặc sửa file của người kia | Áp dụng |
-| 7 | Thêm màn hình Galaxy và What-If vào ứng dụng hiện có, không xây lại | Người xem tự khám phá dữ liệu, phần đã kiểm thử giữ nguyên | Áp dụng, kế hoạch ở [mục 8](#customer-galaxy) |
+| 7 | Thêm màn hình Galaxy và What-If vào ứng dụng hiện có, không xây lại | Người xem tự khám phá dữ liệu, phần đã kiểm thử giữ nguyên | Phúc tự phát triển, kế hoạch ở [mục 8](#customer-galaxy) |
 
-Trong bước 2 không ai sửa file này, kể cả tick tiến độ ở mục 8. Vỹ ghi K đã chốt vào `docs/analysis/`, đến bước 3 mới cập nhật lại bảng. Ngoại lệ: Phúc bổ sung và theo dõi kế hoạch Customer Galaxy (thêm ngày 30/12/2026).
+Trong bước 2 không ai sửa file này, kể cả tick tiến độ ở mục 8. Vỹ ghi K đã chốt vào `docs/analysis/`, đến bước 3 mới cập nhật lại bảng. Ngoại lệ: phần Customer Galaxy do Phúc tự thêm ngày 30/12/2026 và tự cập nhật.
 
 ## 3. Mô hình
 
@@ -222,7 +222,7 @@ Hai người làm độc lập từ đầu đến cuối và **chỉ merge ở b
 |---|---|---|
 | Vai trò | Dữ liệu, mô hình, phân tích | Database, API, giao diện |
 | Nhánh | `main` | `Phúc` |
-| Thư mục | `ml/`, `data/`, `docs/analysis/` | `backend/`, `frontend/`, `main.py` |
+| Thư mục | `ml/`, `data/`, `docs/analysis/` | `backend/`, `frontend/`, `main.py`, riêng file `ml/galaxy.py` |
 | Script | `import_customers.py`, `train_model.py` | `setup_db.py`, `activate_model.py` |
 | Tài liệu | `docs/ai-log-vy.md`, slide phần dữ liệu và mô hình, kịch bản demo | `docs/ai-log-phuc.md`, `README.md`, slide phần hệ thống |
 
@@ -289,7 +289,7 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 
 - [x] Các endpoint ở mục 6, gán cụm, idempotency, `activate_model.py`
 - [x] Bảy màn hình ở mục 7
-- [ ] [Customer Galaxy](#customer-galaxy), giai đoạn G1 đến G5
+- [ ] [Customer Galaxy](#customer-galaxy), giai đoạn G1 đến G7
 - [ ] Mở rộng, nếu còn thời gian: phần hiển thị của hai ý tưởng ở dưới
 - [ ] README, slide phần hệ thống, nhật ký AI
 - [ ] Xong khi: các ca API ở [tài liệu 03, mục 9](Midterm-Submission/03-Project-Architecture-and-File-Structure-Topic-7.md#9-kiểm-thử-và-kế-hoạch-đến-cuối-kỳ) đạt với gói giả, và giao diện đi trọn từ form đến lịch sử
@@ -308,21 +308,23 @@ Chừa thời gian cho bước này trước hạn nộp. Bộ kiểm tra khớp
 
 ### Customer Galaxy
 
-Bản đồ sao tương tác để khám phá khách hàng, cộng với What-If để thử một khách giả định. "Customer Galaxy" là tên hiển thị của ứng dụng, tên đề tài giữ nguyên. Chủ: Phúc.
+Bản đồ sao tương tác để khám phá khách hàng, cộng với What-If để thử một khách giả định. "Customer Galaxy" là tên hiển thị của ứng dụng, tên đề tài giữ nguyên.
 
-**Cách làm:** vẽ bằng SVG trong React, phóng to và kéo bằng `d3-zoom`, chuyển động bằng CSS, biểu đồ radar bằng Chart.js đã có. Không thêm bảng, không cần migration.
+**Phúc tự phát triển toàn bộ phần này.** Vỹ không phải làm thêm việc gì, và không file nào của Vỹ bị sửa. Làm trên nhánh `test_newimprove`, xong mới gộp.
 
-Làm lần lượt. Mỗi giai đoạn xong là ứng dụng vẫn chạy trọn vẹn, có thể dừng ở bất kỳ chỗ nào.
+**Cách làm:** vẽ bằng SVG trong React, phóng to và kéo bằng `d3-zoom`, chuyển động bằng CSS, biểu đồ radar bằng Chart.js đã có. Phần tính toán riêng nằm trong `ml/galaxy.py`, chỉ đọc `preprocess` từ gói mô hình đúng như định dạng đã thống nhất. Không thêm bảng, không cần migration.
 
-| Giai đoạn | Kết quả | Cần Vỹ? |
-|---|---|---|
-| G1. Bản đồ sao | Mỗi khách là một ngôi sao, đúng vị trí và màu | Không |
-| G2. Khám phá khách | Phóng to, chọn sao, xem bảng chi tiết | Không |
-| G3. Khám phá cụm | Chọn cụm, các cụm khác mờ đi | Không |
-| G4. API What-If | Thử sáu khoản chi mà không ghi database | Không |
-| G5. Màn hình What-If | Kéo thanh trượt, ngôi sao giả định di chuyển | Không |
-| G6. Khách tương tự | Năm khách giống nhất, có đường nối | Một hàm trong `ml/` |
-| G7. Đổi K | So sánh cách chia cụm với K từ 2 đến 5 | Bốn phiên bản mô hình |
+Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật. Mỗi giai đoạn xong là ứng dụng vẫn chạy trọn vẹn, có thể dừng ở bất kỳ chỗ nào.
+
+| Giai đoạn | Kết quả |
+|---|---|
+| G1. Bản đồ sao | Mỗi khách là một ngôi sao, đúng vị trí và màu |
+| G2. Khám phá khách | Phóng to, chọn sao, xem bảng chi tiết |
+| G3. Khám phá cụm | Chọn cụm, các cụm khác mờ đi |
+| G4. API What-If | Thử sáu khoản chi mà không ghi database |
+| G5. Màn hình What-If | Kéo thanh trượt, ngôi sao giả định di chuyển |
+| G6. Khách tương tự | Năm khách giống nhất, có đường nối |
+| G7. Thử đổi K | Xem khách được chia lại thế nào với K từ 2 đến 5 |
 
 **G1. Bản đồ sao**
 
@@ -361,23 +363,22 @@ Làm lần lượt. Mỗi giai đoạn xong là ứng dụng vẫn chạy trọn
 - [ ] Nút lưu thành khách thật qua `POST /customers`, dùng lại cơ chế chống gửi trùng
 - [ ] Xong khi: kéo nhanh liên tục vẫn hiện đúng kết quả của giá trị cuối cùng, và luồng What-If → lưu → Lịch sử chạy trọn
 
-**G6. Khách tương tự** (sau khi có mô hình thật)
+**G6. Khách tương tự**
 
-- [ ] `GET /customers/{id}/similar` trả năm khách gần nhất theo sáu khoản chi đã chuẩn hóa, không theo khoảng cách trên màn hình
+- [ ] Gói demo có `preprocess` thật (`log1p` rồi `StandardScaler`) để thử được G6 và G7
+- [ ] `ml/galaxy.py`: hàm tìm năm khách gần nhất theo sáu khoản chi đã chuẩn hóa, không theo khoảng cách trên màn hình
+- [ ] `GET /customers/{id}/similar` trả năm khách đó kèm khoảng cách
 - [ ] Đường nối tới năm khách khi chọn một sao, bật tắt được
 - [ ] Xong khi: kết quả trùng với `NearestNeighbors` của scikit-learn trên cùng dữ liệu
 
-**G7. Đổi K** (sau khi có mô hình thật)
+**G7. Thử đổi K**
 
-- [ ] Chọn K từ 2 đến 5 trên Galaxy, hiện Silhouette của K đó. Mỗi K là một phiên bản mô hình thật
+- [ ] `ml/galaxy.py`: hàm chạy K-Means với K từ 2 đến 5, seed cố định, đánh số cụm theo tổng chi trung vị giảm dần
+- [ ] `GET /segments/explore?k=` trả nhãn thử của từng khách, số khách từng cụm và Silhouette, **không lưu vào database**
+- [ ] Bộ chọn K trên Galaxy, có nhãn "Đang thử, không phải kết quả chính thức" và nút quay về bản chính thức
 - [ ] Ghi chú rằng màu của một khách có thể đổi, vì các cụm được chia lại
 - [ ] Từ cụm thứ tư, phân biệt bằng cả hình dạng và tên, không chỉ bằng màu
-- [ ] Xong khi: đổi K thì vị trí sao giữ nguyên, số khách từng cụm khớp bảng đánh giá
-
-**Đề nghị với Vỹ, cần Vỹ xác nhận trước khi làm G6 và G7:**
-
-1. Thêm hàm `transform(package, X)` vào `ml/inference.py`, trả ma trận n x 6 đã qua tiền xử lý. Cập nhật `ml/contract.py` và gói giả trong cùng commit ở bước 3.
-2. Xuất bốn phiên bản với K = 2, 3, 4, 5, dùng cùng dữ liệu và cùng cách tiền xử lý để vị trí sao không đổi. Kích hoạt lần lượt, bản K chính thức sau cùng.
+- [ ] Xong khi: đổi K thì vị trí sao giữ nguyên, kết quả lặp lại y hệt với cùng K, và số dòng trong cả bốn bảng không đổi
 
 **Quy tắc:**
 
@@ -385,6 +386,7 @@ Làm lần lượt. Mỗi giai đoạn xong là ứng dụng vẫn chạy trọn
 - Không suy diễn điều dữ liệu không có, ví dụ tần suất mua hay lòng trung thành.
 - Khách trong dữ liệu là nhà hàng, khách sạn và cửa hàng, không phải cá nhân.
 - Không làm: 3D, trò chơi thử thách, đổi sang TypeScript, Tailwind hoặc Plotly.
+- Số liệu chính thức luôn lấy từ phiên bản mô hình đang hoạt động. Kết quả thử ở G5 và G7 không đưa vào báo cáo như kết quả của mô hình.
 - Xong giai đoạn nào thì đánh dấu ở đây và cập nhật bảng ở mục 6, 7.
 
 ### Phần mở rộng
@@ -404,7 +406,7 @@ Khi thiếu thời gian, cắt theo thứ tự: G7, G6, phần mở rộng, What
 
 **Git**
 
-- Chỉ có hai nhánh: `main` và `Phúc`, không tạo thêm. Đẩy lên GitHub thường xuyên để không mất bài, gộp `Phúc` vào `main` ở bước 3.
+- Nhánh chính là `main` và `Phúc`, riêng Customer Galaxy làm trên `test_newimprove`. Không tạo thêm nhánh khác. Đẩy lên GitHub thường xuyên để không mất bài, gộp `Phúc` vào `main` ở bước 3.
 - `main` luôn chạy được.
 - Commit nói rõ thay đổi, ví dụ `Thêm kiểm tra khoản chi âm khi nhập`. Tránh commit chỉ có dấu `.`.
 - Không commit `.env`, `ml/artifacts/`, `node_modules/`, `.venv/` hoặc các bản sao lưu slide.
