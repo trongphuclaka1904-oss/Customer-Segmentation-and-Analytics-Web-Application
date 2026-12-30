@@ -1,5 +1,3 @@
-"""Gán cụm cho khách đã có và thử gán cho khách giả định."""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Query

@@ -1,5 +1,3 @@
-"""Bốn bảng của ứng dụng. Mọi thay đổi ở đây phải đi kèm một migration mới."""
-
 from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -30,8 +28,6 @@ class Base(DeclarativeBase):
 
 
 class Customer(Base):
-    """Một khách hàng bán sỉ. Khoản chi không được sửa sau khi lưu."""
-
     __tablename__ = "customers"
     __table_args__ = (
         *(CheckConstraint(f"{name} >= 0", name=f"ck_customers_{name}") for name in FEATURES),
@@ -40,7 +36,6 @@ class Customer(Base):
         CheckConstraint(
             "(source_hash IS NULL) = (source_row IS NULL)", name="ck_customers_source_pair"
         ),
-        # Nhập lại cùng tệp không tạo khách trùng. Khách nhập từ form có cặp này là NULL.
         UniqueConstraint("source_hash", "source_row", name="uq_customers_source"),
     )
 
@@ -61,8 +56,6 @@ class Customer(Base):
 
 
 class ModelVersion(Base):
-    """Một gói mô hình đã đăng ký. Tối đa một phiên bản hoạt động."""
-
     __tablename__ = "model_versions"
     __table_args__ = (
         CheckConstraint("k >= 2", name="ck_model_versions_k"),
@@ -78,7 +71,6 @@ class ModelVersion(Base):
     version: Mapped[str] = mapped_column(Text, primary_key=True)
     k: Mapped[int] = mapped_column(Integer)
     artifact_key: Mapped[str] = mapped_column(Text)
-    # "metadata" là tên dành riêng của SQLAlchemy nên thuộc tính Python phải đặt tên khác.
     model_metadata: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -87,8 +79,6 @@ class ModelVersion(Base):
 
 
 class ApiOperation(Base):
-    """Kết quả của một thao tác ghi, dùng để trả lại khi client gửi trùng Idempotency-Key."""
-
     __tablename__ = "api_operations"
     __table_args__ = (
         UniqueConstraint("endpoint", "request_key", name="uq_api_operations_request"),
@@ -106,13 +96,10 @@ class ApiOperation(Base):
 
 
 class CustomerSegment(Base):
-    """Một lượt gán cụm. Gán lại sẽ thêm dòng mới, không sửa dòng cũ."""
-
     __tablename__ = "customer_segments"
     __table_args__ = (
         CheckConstraint("segment_id >= 0", name="ck_customer_segments_segment_id"),
         UniqueConstraint("operation_id", name="uq_customer_segments_operation_id"),
-        # Tìm lượt gán mới nhất của mỗi khách trong một phiên bản.
         Index(
             "ix_customer_segments_latest",
             "model_version",
@@ -120,7 +107,6 @@ class CustomerSegment(Base):
             text("assigned_at DESC"),
             text("id DESC"),
         ),
-        # Trang lịch sử, lọc theo phiên bản.
         Index(
             "ix_customer_segments_history",
             "model_version",
@@ -136,5 +122,4 @@ class CustomerSegment(Base):
     assigned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    # NULL khi lượt gán đến từ việc kích hoạt phiên bản, không phải từ API.
     operation_id: Mapped[UUID | None] = mapped_column(ForeignKey("api_operations.operation_id"))

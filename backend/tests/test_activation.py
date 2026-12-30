@@ -1,5 +1,3 @@
-"""Kích hoạt phiên bản: gán lại mọi khách, hoặc không thay đổi gì."""
-
 import json
 
 import pytest
@@ -31,7 +29,6 @@ def test_every_customer_gets_a_label(client, factory, session):
     items = client.get("/customers").json()["items"]
     labels = {item["id"]: item["assignment"]["segment_id"] for item in items}
     assert labels == {imported.id: 2, from_form.id: 0}
-    # Lịch sử của phiên bản cũ còn nguyên.
     assert client.get("/cluster-history?model_version=v1").json()["total"] == 1
 
 
@@ -63,7 +60,6 @@ def test_failure_keeps_old_version(factory, session, monkeypatch):
     def crash(*args):
         raise RuntimeError("hỏng giữa chừng")
 
-    # Lỗi sau khi đã đăng ký phiên bản và gán xong mọi khách.
     monkeypatch.setattr(activation, "update", crash)
     with pytest.raises(RuntimeError):
         activate(session, fake_model.write_package(factory.model_dir, "v2"))

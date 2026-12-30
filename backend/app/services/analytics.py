@@ -1,5 +1,3 @@
-"""Thống kê cụm và tọa độ biểu đồ. Phép tính nằm trong ml/, ở đây chỉ lấy dữ liệu và ghép."""
-
 from dataclasses import dataclass
 
 import numpy as np
@@ -15,7 +13,7 @@ from backend.app.services.assignments import (
     predict_one,
     spend_matrix,
 )
-from backend.app.services.model_registry import load_package
+from backend.app.services.model_registry import load_package, segment_name
 from ml import galaxy, inference, profiling
 from ml.feature_schema import FEATURES
 
@@ -24,8 +22,6 @@ SIMILAR_COUNT = 5
 
 @dataclass
 class AssignedCustomers:
-    """Các khách đã gán trong một phiên bản. Ba mảng cùng thứ tự."""
-
     customer_ids: list[int]
     segment_ids: np.ndarray
     X: np.ndarray
@@ -56,7 +52,6 @@ def summarize_segments(assigned: AssignedCustomers, k: int) -> list[dict]:
 
 
 def overall(assigned: AssignedCustomers, statistic) -> dict[str, float] | None:
-    """Mặt bằng chung của mọi khách đã gán, `statistic` là np.mean hoặc np.median."""
     if len(assigned) == 0:
         return None
     return dict(zip(FEATURES, statistic(assigned.X, axis=0).tolist(), strict=True))
@@ -128,3 +123,11 @@ def spend_highlights(assigned: AssignedCustomers) -> list[tuple[int, str | None]
 def distance_to_center(version: ModelVersion, spend: list[int]) -> float:
     _, distances = predict(version, np.array([spend], dtype="float64"))
     return float(distances[0])
+
+
+def explain_customer(version: ModelVersion, spend: list[int]) -> dict | None:
+    try:
+        detail = inference.explain(load_package(version), np.asarray(spend, dtype=float))
+    except NotImplementedError:
+        return None
+    return dict(detail, second_segment_name=segment_name(version, detail["second_segment_id"]))

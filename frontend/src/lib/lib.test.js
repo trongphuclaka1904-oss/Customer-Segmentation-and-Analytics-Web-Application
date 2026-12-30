@@ -1,4 +1,3 @@
-// Chạy bằng: npm test --prefix frontend
 import assert from "node:assert/strict";
 import test from "node:test";
 

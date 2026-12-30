@@ -36,24 +36,28 @@ function NotFoundPage() {
   );
 }
 
-/** Đợi danh sách phiên bản trước, để mọi màn hình bên trong gọi API với cùng một phiên bản. */
 function Pages() {
-  const { query } = useVersions();
+  const { query, active } = useVersions();
   return (
     <AsyncView query={query}>
       {() => (
-        <Routes>
-          <Route path="/" element={<OverviewPage />} />
-          <Route path="/galaxy" element={<GalaxyPage />} />
-          <Route path="/galaxy/what-if" element={<WhatIfPage />} />
-          <Route path="/segments" element={<SegmentsPage />} />
-          <Route path="/customers" element={<CustomersPage />} />
-          <Route path="/customers/new" element={<NewCustomerPage />} />
-          <Route path="/customers/:id" element={<CustomerDetailPage />} />
-          <Route path="/history" element={<HistoryPage />} />
-          <Route path="/models" element={<ModelsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <>
+          {active?.version.startsWith("demo-") && (
+            <div className="demo-note">Chế độ demo · Dữ liệu và mô hình giả lập</div>
+          )}
+          <Routes>
+            <Route path="/" element={<OverviewPage />} />
+            <Route path="/galaxy" element={<GalaxyPage />} />
+            <Route path="/galaxy/what-if" element={<WhatIfPage />} />
+            <Route path="/segments" element={<SegmentsPage />} />
+            <Route path="/customers" element={<CustomersPage />} />
+            <Route path="/customers/new" element={<NewCustomerPage />} />
+            <Route path="/customers/:id" element={<CustomerDetailPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/models" element={<ModelsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </>
       )}
     </AsyncView>
   );
@@ -66,7 +70,6 @@ export default function App() {
         Bỏ qua điều hướng
       </a>
       <div className="layout">
-        {/* Màn hình rộng: cột bên trái. Điện thoại: thanh trên cùng, còn nav nằm ở cạnh dưới. */}
         <header className="site-header">
           <span className="brand">
             <Orbit size={26} aria-hidden="true" />

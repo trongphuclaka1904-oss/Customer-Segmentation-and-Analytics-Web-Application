@@ -1,5 +1,3 @@
-"""Danh sách, bộ lọc, xuất CSV và chi tiết khách."""
-
 import csv
 import io
 
@@ -87,7 +85,6 @@ def test_filter_uses_latest_label_only(client, factory):
 
 @pytest.mark.parametrize("order", ["asc", "desc"])
 def test_pages_cover_every_customer_once(client, factory, order):
-    # Nhiều khách bằng nhau để bắt lỗi thứ tự không ổn định giữa các trang.
     created = [factory.customer(spend=spend).id for spend in (5, 1, 5, 5, 1, 9, 5)]
     seen = []
     for page in (1, 2, 3, 4):
@@ -117,7 +114,7 @@ def test_export_contains_all_filtered_customers(client, factory):
     factory.assign(customers[0], 0)
     response = client.get("/customers/export?channel=1")
     assert response.headers["content-type"].startswith("text/csv")
-    assert response.content.startswith(b"\xef\xbb\xbf")  # Excel cần dấu này để đọc tiếng Việt
+    assert response.content.startswith(b"\xef\xbb\xbf")
     rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
     assert [int(row["Mã khách"]) for row in rows] == [customer.id for customer in customers]
     assert rows[0]["Tên cụm"] == "Cụm giả 0"
@@ -138,7 +135,6 @@ def test_detail(client, factory):
     assert body["assignment"]["model_version"] == "v2"
     assert body["comparison"]["segment_median"]["fresh"] == 3000
     assert body["comparison"]["overall_median"]["fresh"] == 4000
-    # Tổng chi 12.000 cách tâm giả 10.000 là 0,2 đơn vị.
     assert body["distance_to_center"] == pytest.approx(0.2)
     assert body["is_unusual"] is False
     assert [item["model_version"] for item in body["history"]] == ["v2", "v1"]

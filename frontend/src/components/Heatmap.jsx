@@ -9,7 +9,6 @@ const LOW = [227, 128, 124];
 const MIDDLE = [239, 239, 239];
 const HIGH = [109, 167, 236];
 
-/** Màu theo log2 của tỷ lệ, để gấp đôi và bằng một nửa đậm như nhau. Đậm nhất từ 4 lần trở lên. */
 function ratioColor(ratio) {
   const level = Math.max(-1, Math.min(1, Math.log2(ratio) / 2));
   const pole = level < 0 ? LOW : HIGH;
@@ -43,7 +42,6 @@ export function Heatmap({ segments, overall }) {
                 </th>
                 {FEATURES.map(({ key }) => {
                   const value = item.median_spend?.[key];
-                  // Mặt bằng chung bằng 0 thì không có tỷ lệ, chỉ hiện số tiền.
                   const ratio = value !== undefined && overall[key] > 0 ? value / overall[key] : null;
                   return (
                     <td key={key} style={ratio === null ? undefined : { background: ratioColor(ratio) }}>

@@ -1,10 +1,6 @@
 import { CircleX, Inbox, RotateCw, TriangleAlert } from "lucide-react";
 
-/** Các trạng thái dùng chung: đang tải, lỗi có nút thử lại, rỗng và cảnh báo. */
-
-/** `showFields` tắt ở form, vì lỗi từng trường đã nằm cạnh ô nhập. */
 export function ErrorBox({ error, onRetry, showFields = true }) {
-  // Các lỗi khác đã đủ rõ ở message, chỉ lỗi tham số mới cần nói sai ở đâu.
   const fields = showFields && error.code === "invalid_input" ? Object.entries(error.fields) : [];
   return (
     <div className="notice notice-error" role="alert">
@@ -53,7 +49,6 @@ export function Empty({ children }) {
   );
 }
 
-/** Vẽ `children(data)` khi có dữ liệu, nếu không thì hiện đúng trạng thái. */
 export function AsyncView({ query, children }) {
   if (query.error) return <ErrorBox error={query.error} onRetry={query.reload} />;
   if (!query.data) {

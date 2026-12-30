@@ -14,13 +14,10 @@ const PATHS = {
   cross: <path d="M4 .5h4V4h3.5v4H8v3.5H4V8H.5V4H4Z" />,
 };
 
-/** Biến --segment để CSS tô nền nhạt theo màu cụm. */
 export const segmentStyle = (id) => ({ "--segment": segmentColor(id) });
 
-/** Hình của cụm trong khung 12 x 12, để bản đồ sao và biểu đồ dùng chung một ký hiệu. */
 export const segmentPath = (id) => PATHS[segmentShape(id)];
 
-/** Màu và hình dạng giống hệt trên biểu đồ phân tán. */
 export function SegmentMark({ id }) {
   return (
     <svg className="segment-mark" viewBox="0 0 12 12" aria-hidden="true" fill={segmentColor(id)}>
@@ -38,7 +35,6 @@ export function SegmentTag({ id, name }) {
   );
 }
 
-/** Hàng nút chọn một cụm hoặc tất cả. `value` là mã cụm dạng chữ, đúng như trên địa chỉ trang. */
 export function SegmentFilter({ segments, value, onChange, children }) {
   return (
     <div className="pills" role="group" aria-label="Lọc theo cụm">
@@ -65,7 +61,6 @@ export function SegmentFilter({ segments, value, onChange, children }) {
   );
 }
 
-/** Quy mô của cụm. Tổng quan và Galaxy dùng chung khối này nên số liệu luôn giống nhau. */
 export function SegmentFacts({ segment }) {
   const { count, share, spend_share: spendShare } = segment;
   return (
@@ -79,13 +74,12 @@ export function SegmentFacts({ segment }) {
         <dt>Tỷ trọng chi</dt>
         <dd>{formatPercent(spendShare)}</dd>
         {/* Tỷ trọng chi chia tỷ trọng khách chính là mức chi mỗi khách so với bình quân. */}
-        {share > 0 && <dd>mỗi khách chi {formatRatio(spendShare / share)} bình quân</dd>}
+        {share > 0 && <dd>{formatRatio(spendShare / share)} mức chi bình quân</dd>}
       </div>
     </dl>
   );
 }
 
-/** Tiêu đề trang. Nhận tiêu điểm khi chuyển trang để người dùng bàn phím biết đã sang màn hình mới. */
 export function PageHeader({ title, question, children }) {
   const heading = useRef(null);
   useEffect(() => {
@@ -105,7 +99,6 @@ export function PageHeader({ title, question, children }) {
   );
 }
 
-/** Lời giải thích thuật ngữ, đóng sẵn để người đã quen không phải đọc lại. */
 export function Help({ title = "Cách đọc", children }) {
   return (
     <details className="help">
@@ -118,7 +111,6 @@ export function Help({ title = "Cách đọc", children }) {
   );
 }
 
-/** Vùng thông báo thành công. Luôn có trên trang để trình đọc màn hình đọc khi nội dung đổi. */
 export function SuccessMessage({ children }) {
   return (
     <p role="status" className="message">
@@ -148,7 +140,6 @@ export function Select({ label, value, onChange, children }) {
   );
 }
 
-/** Chỉ đổi phiên bản đang xem. Gán cụm luôn dùng bản đang hoạt động ở máy chủ. */
 export function VersionSelect({ onChange }) {
   const { versions, name, select } = useVersions();
   if (versions.length === 0) return null;
@@ -208,7 +199,6 @@ function DifferenceList({ title, Arrow, items }) {
   );
 }
 
-/** Các nhóm hàng chênh rõ nhất so với mặt bằng chung, lấy từ compareSpend. */
 export function Differences({ comparison }) {
   const { higher, lower } = comparison;
   if (higher.length + lower.length === 0) return <p>Gần với mặt bằng chung ở mọi nhóm hàng.</p>;

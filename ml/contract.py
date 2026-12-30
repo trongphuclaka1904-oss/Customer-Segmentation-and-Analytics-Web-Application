@@ -1,9 +1,3 @@
-"""Kiểm tra một gói mô hình có đúng khớp nối giữa phần ML và phần ứng dụng hay không.
-
-Vỹ chạy trên gói thật:  uv run python -m ml.contract ml/artifacts/wholesale-v1
-Phúc chạy trên gói giả trong backend/tests/. Hai bên cùng đạt thì ghép lại sẽ khớp.
-"""
-
 import hashlib
 import json
 import sys
@@ -25,7 +19,6 @@ PACKAGE_KEYS = {"preprocess", "kmeans", "pca"}
 SUMMARY_KEYS = {"segment_id", "count", "share", "spend_share", "mean_spend", "median_spend"}
 LIBRARIES = ("scikit-learn", "numpy", "joblib")
 
-# Khách chi toàn 0, khách ở mức trung bình của dữ liệu UCI, và khách chi tối đa.
 SAMPLE = np.array(
     [[0] * 6, [12000, 5796, 7951, 3072, 2881, 1525], [MAX_SPEND] * 6], dtype="float64"
 )
@@ -60,7 +53,6 @@ def check_metadata(folder: Path, metadata: dict) -> list[str]:
 
 
 def check_functions(package: dict, k: int) -> list[str]:
-    """Gọi thử các hàm khớp nối với ba khách mẫu, gồm cả giá trị ở hai đầu miền cho phép."""
     n = len(SAMPLE)
     problems = []
     ids, distances = inference.assign(package, SAMPLE)
@@ -93,7 +85,6 @@ def check_functions(package: dict, k: int) -> list[str]:
 
 
 def check_explain(package: dict, k: int, ids: np.ndarray, distances: np.ndarray) -> list[str]:
-    """explain là phần mở rộng, chưa làm thì bỏ qua."""
     for x, segment_id, distance in zip(SAMPLE, ids, distances, strict=True):
         try:
             result = inference.explain(package, x)
@@ -114,14 +105,12 @@ def sha256(path: Path) -> str:
 
 
 def check_package(folder: Path) -> list[str]:
-    """Trả về danh sách lỗi, rỗng nghĩa là gói đạt."""
     for name in ("model.joblib", "metadata.json"):
         if not (folder / name).is_file():
             return [f"thiếu tệp {name}"]
     metadata = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
     problems = check_metadata(folder, metadata)
     if problems:
-        # Không mở model.joblib khi chưa chắc đây là đúng tệp nhóm tạo ra.
         return problems
     package = joblib.load(folder / "model.joblib")
     if PACKAGE_KEYS - package.keys():

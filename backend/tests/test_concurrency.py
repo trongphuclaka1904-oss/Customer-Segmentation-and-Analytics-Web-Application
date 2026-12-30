@@ -1,5 +1,3 @@
-"""Các yêu cầu chạy cùng lúc trên nhiều kết nối PostgreSQL thật."""
-
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -18,7 +16,6 @@ WORKERS = 5
 
 
 def send_together(requests):
-    """Gửi mọi yêu cầu cùng một thời điểm, mỗi yêu cầu một luồng."""
     barrier = threading.Barrier(len(requests))
 
     def send(request):
@@ -57,7 +54,6 @@ def test_different_keys_together(live):
 
 
 def test_customer_created_during_activation_gets_new_label(live, engine, monkeypatch):
-    """Yêu cầu đang gán bằng v1 khi v2 được kích hoạt: khách đó vẫn phải có nhãn v2."""
     live.version("v1", active=True)
     folder = fake_model.write_package(live.model_dir, "v2")
     inside, release = threading.Event(), threading.Event()
@@ -71,7 +67,6 @@ def test_customer_created_during_activation_gets_new_label(live, engine, monkeyp
     monkeypatch.setattr("ml.inference.assign", slow_assign)
 
     def create():
-        # TestClient chạy endpoint ở luồng khác, nên gọi thẳng service để kiểm soát thứ tự.
         from backend.app.schemas import CustomerCreate
         from backend.app.services.assignments import create_customer
 
@@ -86,7 +81,6 @@ def test_customer_created_during_activation_gets_new_label(live, engine, monkeyp
         created = slow.submit(create)
         assert inside.wait(10)
         activated = other.submit(switch)
-        # Việc kích hoạt phải chờ yêu cầu đang dở.
         threading.Event().wait(0.5)
         assert not activated.done()
         release.set()

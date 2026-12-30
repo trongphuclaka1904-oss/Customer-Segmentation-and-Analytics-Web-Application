@@ -1,5 +1,3 @@
-"""Cấu hình Alembic. Chạy từ dòng lệnh thì dùng DATABASE_URL, kiểm thử truyền địa chỉ riêng."""
-
 from logging.config import fileConfig
 
 from alembic import context

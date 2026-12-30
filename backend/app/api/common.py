@@ -1,5 +1,3 @@
-"""Phần dùng chung của các router."""
-
 from typing import Annotated
 
 from fastapi import Depends, Header
@@ -25,7 +23,6 @@ IdempotencyKey = Annotated[
 
 
 def error_responses(*statuses: int) -> dict:
-    """Khai báo dạng lỗi để trang /docs hiển thị đúng."""
     return {status: {"model": ErrorResponse} for status in statuses}
 
 

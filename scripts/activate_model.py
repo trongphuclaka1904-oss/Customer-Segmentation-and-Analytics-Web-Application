@@ -1,9 +1,3 @@
-"""Đưa một gói mô hình vào sử dụng: uv run python -m scripts.activate_model wholesale-v1
-
-Gói phải nằm trong MODEL_DIR. Mọi khách được gán lại bằng phiên bản mới. Muốn quay về phiên bản
-cũ thì chạy lại lệnh với tên phiên bản đó.
-"""
-
 import sys
 
 from sqlalchemy.exc import OperationalError

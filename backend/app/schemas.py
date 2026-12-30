@@ -1,5 +1,3 @@
-"""Hợp đồng JSON của API."""
-
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -25,13 +23,10 @@ class ErrorResponse(BaseModel):
     fields: dict[str, str] = {}
 
 
-# --- Tham số truy vấn ---
-
 VersionName = Annotated[str, Field(max_length=100, pattern=r"^[A-Za-z0-9._-]+$")]
 
 
 class VersionQuery(BaseModel):
-    # Gõ sai tên bộ lọc phải báo lỗi, nếu không người dùng sẽ tưởng dữ liệu đã được lọc.
     model_config = ConfigDict(extra="forbid", protected_namespaces=())
 
     model_version: VersionName | None = Field(None, description="Bỏ trống để dùng bản hoạt động")
@@ -60,9 +55,6 @@ class CustomerQuery(CustomerFilter, PageQuery):
     pass
 
 
-# --- Nội dung yêu cầu ghi ---
-
-# strict: từ chối "100", 100.5 và true thay vì âm thầm đổi thành số nguyên.
 SpendInput = Annotated[int, Field(strict=True, ge=0, le=MAX_SPEND)]
 
 
@@ -89,9 +81,6 @@ class ClusterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     customer_id: int = Field(strict=True, ge=1, le=2**63 - 1)
-
-
-# --- Phản hồi ---
 
 
 class Response(BaseModel):
@@ -168,7 +157,15 @@ class SegmentComparison(Response):
     overall_median: Spend
 
 
+class Explanation(Response):
+    second_segment_id: int
+    second_segment_name: str | None
+    second_distance: float
+    contributions: Spend
+
+
 class CustomerDetail(Customer):
+    explanation: Explanation | None = None
     comparison: SegmentComparison | None = Field(description="null khi khách chưa được gán")
     distance_to_center: float | None = Field(description="null khi chưa gán hoặc thiếu gói mô hình")
     is_unusual: bool | None = Field(description="Khoảng cách vượt ngưỡng của mô hình")
@@ -267,6 +264,7 @@ class EvaluationRow(Response):
 
 
 class ModelVersionInfo(Response):
+    preprocessing: str | None = None
     version: str
     k: int
     is_active: bool

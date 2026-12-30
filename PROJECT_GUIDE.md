@@ -1,7 +1,9 @@
 # Hướng dẫn dự án: Customer Segmentation and Analytics
 
 **Topic 7 · Nguyễn Tuấn Vỹ · Nguyễn Hoàng Trọng Phúc**
-Cập nhật: 2026-12-28 · Trạng thái: xong bước 1, hai người làm song song
+Cập nhật: 2026-12-30 · Đã tích hợp `wholesale-v1` trên máy cá nhân
+
+[Hướng dẫn thực hành](README.md) · [Kết quả trên 440 khách](docs/analysis/wholesale-v1/README.md). Mục 8 lưu cả kế hoạch phân công ban đầu.
 
 Đây là nơi bắt đầu khi làm việc với dự án. File ghi định hướng, cấu trúc, quy tắc và thứ tự triển khai cho giai đoạn cuối kỳ.
 
@@ -25,8 +27,8 @@ Luồng chính: Tổng quan → chọn cụm → danh sách khách của cụm �
 
 | # | Quyết định | Lý do | Trạng thái |
 |---|---|---|---|
-| 1 | Tiền xử lý bằng `log1p` rồi `StandardScaler` | Chi tiêu lệch mạnh, chỉ chuẩn hóa thì vài khách rất lớn chi phối các cụm | Đề xuất, Vỹ chốt theo kết quả chính thức |
-| 2 | K = 3 | Cân bằng giữa độ ổn định và thông tin thu được | Đề xuất, Vỹ chốt theo kết quả chính thức |
+| 1 | Tiền xử lý bằng `log1p` rồi `StandardScaler` | Chi tiêu lệch mạnh, chỉ chuẩn hóa thì vài khách rất lớn chi phối các cụm | Đã dùng trong `wholesale-v1` |
+| 2 | K = 3 | Cân bằng giữa độ ổn định và thông tin thu được | Đã dùng trong `wholesale-v1` |
 | 3 | `ml/` không truy cập database | Tránh `ml` và `backend` phụ thuộc vòng vào nhau | Áp dụng |
 | 4 | Kích hoạt phiên bản mới thì gán lại toàn bộ khách | Khách nhập từ form không bị mất nhãn | Áp dụng |
 | 5 | Giữ React, Alembic, `api/` và `services/` | Đã thống nhất ở giữa kỳ, phù hợp quy mô | Áp dụng |
@@ -37,31 +39,31 @@ Trong bước 2 không ai sửa file này, kể cả tick tiến độ ở mục
 
 ## 3. Mô hình
 
-### Kết quả chạy thử
+### Kết quả trên PostgreSQL
 
-Đây là số chạy thử trên tệp UCI để chọn hướng, **chưa phải kết quả chính thức**. Số đưa vào slide phải lấy từ `scripts/train_model.py`.
+Kết quả từ `scripts/train_model.py` cho `wholesale-v1`. Số khách xếp theo mã cụm, sau khi sắp tâm theo tổng chi trung vị giảm dần.
 
 | Tiền xử lý | K | Silhouette | Số khách mỗi cụm | Độ ổn định (ARI) |
 |---|---:|---:|---|---:|
-| Chỉ `StandardScaler` | 2 | 0,614 | 404 / 36 | 0,65 |
-| Chỉ `StandardScaler` | 3 | 0,548 | 393 / 45 / 2 | 0,53 |
-| `log1p` + `StandardScaler` | 2 | 0,290 | 252 / 188 | 0,91 |
-| **`log1p` + `StandardScaler`** | **3** | 0,258 | 212 / 145 / 83 | 0,79 |
-| `log1p` + `StandardScaler` | 4 | 0,188 | 132 / 129 / 118 / 61 | 0,65 |
+| Chỉ `StandardScaler` | 2 | 0,614 | 36 / 404 | 0,67 |
+| Chỉ `StandardScaler` | 3 | 0,548 | 2 / 45 / 393 | 0,55 |
+| `log1p` + `StandardScaler` | 2 | 0,290 | 188 / 252 | 0,90 |
+| **`log1p` + `StandardScaler`** | **3** | 0,258 | 145 / 83 / 212 | 0,76 |
+| `log1p` + `StandardScaler` | 4 | 0,188 | 118 / 129 / 61 / 132 | 0,63 |
 
 ARI là mức trùng khớp trung bình qua 100 lần lấy mẫu lại, 1 là trùng hoàn toàn. Không so Silhouette giữa hai cách tiền xử lý, vì khoảng cách được đo trên hai thang khác nhau.
 
-### Ba cụm dự kiến
+### Ba cụm của wholesale-v1
 
-| Mã | Tên tạm | Số khách | Tỷ trọng chi tiêu | Tổng chi trung vị |
+| Mã | Tên cụm | Số khách | Tỷ trọng chi tiêu | Tổng chi trung vị |
 |---:|---|---:|---:|---:|
 | 0 | Chi lớn, đa ngành hàng | 145 | 52,8% | 46.100 |
-| 1 | Tạp hóa, sữa, tẩy rửa | 83 | 16,6% | 27.251 |
-| 2 | Thiên đồ tươi và đông lạnh | 212 | 30,6% | 18.498 |
+| 1 | Tạp hóa, sữa và tẩy rửa | 83 | 16,6% | 27.251 |
+| 2 | Đồ tươi và đông lạnh | 212 | 30,6% | 18.498 |
 
 ### Hạn chế phải nêu khi trình bày
 
-- K = 3 kém ổn định hơn K = 2. Ở 10% lần lấy mẫu tệ nhất, ARI chỉ từ 0,36 trở xuống.
+- K = 3 kém ổn định hơn K = 2. Ở 10% lần lấy mẫu tệ nhất, ARI chỉ từ 0,35 trở xuống.
 - Kết quả đổi đáng kể khi thay `log1p` bằng `log(x + 100)`.
 - K = 2 ổn định nhất nhưng gần với cách chia theo `Channel` có sẵn.
 - Dữ liệu chỉ có 440 khách của một nguồn, nên không suy rộng ra thị trường.
@@ -151,11 +153,11 @@ scripts ─────────> backend, ml
 
 `.env` không bao giờ được commit. Biến `VITE_` sẽ lộ ra trình duyệt nên không chứa bí mật.
 
-Trình tự chạy lần đầu, **sẽ dùng được sau khi hoàn thành các bước ở mục 8**:
+Trình tự chạy lần đầu trong PowerShell
 
 ```powershell
-uv sync
-npm install --prefix frontend
+uv sync --frozen
+npm.cmd ci --prefix frontend
 uv run python -m scripts.setup_db     # hỏi mật khẩu PostgreSQL
 uv run python -m scripts.import_customers
 uv run python -m scripts.train_model
@@ -282,14 +284,14 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 
 *Vỹ, trên `main`:*
 
-- [ ] `ml/dataset.py`, `import_customers.py`: nhập hai lần liên tiếp vẫn đúng 440 khách
-- [ ] EDA: phân bố, tương quan, ngoại lệ
-- [ ] Bảng K từ 2 đến 8, có và không có `log1p`, kèm độ ổn định
-- [ ] `train.py`, `profiling.py`, `inference.py` và `train_model.py`
-- [ ] Hồ sơ cụm, tên cụm, tự chốt quyết định 1 và 2
-- [ ] Mở rộng, nếu còn thời gian: hàm `explain`
+- [x] `ml/dataset.py`, `import_customers.py`: nhập hai lần liên tiếp vẫn đúng 440 khách
+- [x] EDA: phân bố, tương quan, ngoại lệ
+- [x] Bảng K từ 2 đến 8, có và không có `log1p`, kèm độ ổn định
+- [x] `train.py`, `profiling.py`, `inference.py` và `train_model.py`
+- [x] Hồ sơ cụm, tên cụm, tự chốt quyết định 1 và 2
+- [x] Mở rộng, nếu còn thời gian: hàm `explain`
 - [ ] Slide phần dữ liệu và mô hình, nhật ký AI
-- [ ] Xong khi: bộ kiểm tra khớp nối báo đạt, và gói tải lại cho đúng nhãn cũ của 440 khách
+- [x] Xong khi: bộ kiểm tra khớp nối báo đạt, và gói tải lại cho đúng nhãn cũ của 440 khách
 
 *Phúc, trên nhánh `Phúc`:*
 
@@ -302,9 +304,9 @@ Hai bên cùng đạt thì định dạng và kiểu dữ liệu sẽ khớp khi
 
 **Bước 3. Merge, kiểm thử và tinh chỉnh** (cả hai, bước cuối cùng)
 
-- [ ] Gộp nhánh `Phúc` vào `main`
-- [ ] Chạy lần lượt nhập dữ liệu, huấn luyện, kích hoạt, mở ứng dụng
-- [ ] Nhãn do API trả về khớp nhãn lúc huấn luyện cho cả 440 khách
+- [x] Gộp nhánh `Phúc` vào `main`
+- [x] Chạy lần lượt nhập dữ liệu, huấn luyện, kích hoạt, mở ứng dụng
+- [x] Nhãn do API trả về khớp nhãn lúc huấn luyện cho cả 440 khách
 - [ ] Tổng số khách và số liệu từng cụm khớp giữa báo cáo của Vỹ và mọi màn hình
 - [ ] Ghi lỗi vào một danh sách, chủ của file nào sửa file đó
 - [ ] Ghép slide, tập demo, mỗi người trình bày lại được phần của người kia

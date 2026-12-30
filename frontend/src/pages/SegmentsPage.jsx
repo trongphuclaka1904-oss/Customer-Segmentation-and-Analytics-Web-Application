@@ -35,7 +35,6 @@ function Scatter({ segments, visualization }) {
 
   const options = useMemo(
     () => ({
-      // Bắt điểm gần con trỏ nhất, không cần trỏ trúng chấm nhỏ.
       interaction: { mode: "nearest", intersect: false },
       scales: {
         x: axis(`PC1 (giữ ${formatPercent(first)} phương sai)`),

@@ -1,5 +1,3 @@
-"""Tạo khách, gán cụm, chống gửi trùng và hoàn tác khi lỗi."""
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -8,7 +6,7 @@ from backend.app.main import app
 from backend.app.models import ApiOperation, Customer, CustomerSegment
 from ml.feature_schema import FEATURES, MAX_SPEND
 
-SPEND = dict.fromkeys(FEATURES, 4000)  # Tổng chi 24.000, cụm giả 1
+SPEND = dict.fromkeys(FEATURES, 4000)
 
 
 def post(client, path, body, key="key-1"):
@@ -16,7 +14,6 @@ def post(client, path, body, key="key-1"):
 
 
 def counts(session):
-    """(số khách, số lượt gán, số thao tác đã lưu)."""
     return tuple(
         session.scalar(select(func.count()).select_from(table))
         for table in (Customer, CustomerSegment, ApiOperation)
@@ -24,7 +21,6 @@ def counts(session):
 
 
 def test_create_without_assignment(client, factory, session):
-    # Chưa có mô hình nào mà vẫn lưu được hồ sơ.
     response = post(client, "/customers", SPEND | {"channel": 1})
     assert response.status_code == 201
     body = response.json()
@@ -46,7 +42,6 @@ def test_create_with_assignment(client, factory, session):
     assert assignment["distance_to_center"] == pytest.approx(0.1)
     assert assignment["is_unusual"] is False
     assert counts(session) == (1, 1, 1)
-    # Kết quả trên form khớp với lịch sử và danh sách.
     item = client.get("/cluster-history").json()["items"][0]
     assert item["customer_id"] == body["customer_id"]
     assert item["assigned_at"] == assignment["assigned_at"]
@@ -126,7 +121,6 @@ def test_no_active_model_leaves_nothing_behind(client, factory, session):
     assert response.status_code == 503
     assert response.json()["code"] == "no_active_model"
     assert counts(session) == (0, 0, 0)
-    # Có mô hình rồi thì gửi lại đúng khóa cũ phải thành công.
     factory.version(active=True)
     assert post(client, "/customers", body).status_code == 201
     assert counts(session) == (1, 1, 1)

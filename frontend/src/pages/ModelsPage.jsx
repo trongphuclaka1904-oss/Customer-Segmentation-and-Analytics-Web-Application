@@ -6,9 +6,8 @@ import { Empty } from "../components/status.jsx";
 import { formatDecimal, formatNumber, formatPercent, formatTime } from "../lib/format.js";
 import { useVersions } from "../lib/versions.jsx";
 
-const INK = "#6b2d73";
+const INK = "#0b5cad";
 
-// Tiêu chí chọn, không phải kết quả đo của phiên bản đang xem.
 const CRITERIA = [
   "Các cụm tách nhau rõ",
   "Làm lại vẫn ra kết quả giống",
@@ -133,6 +132,30 @@ function groupEvaluation(rows) {
   return [...groups];
 }
 
+function ModelChoice({ current }) {
+  const { preprocessing, evaluation, k, version } = current;
+  if (!preprocessing) return <p>K là số cụm mà mô hình dùng để phân nhóm khách hàng.</p>;
+  const rows = evaluation.filter((row) => row.preprocessing === preprocessing);
+  const ari = (size) => rows.find((row) => row.k === size)?.stability_ari;
+  const explainWholesale = version === "wholesale-v1" && k === 3 && ari(2) > ari(3) && ari(3) > ari(4);
+  return (
+    <>
+      <p>
+        Phiên bản này dùng <strong>{preprocessing}</strong> và chia khách thành {k} cụm.
+        Chấm đậm trên biểu đồ đánh dấu phương án đã chọn.
+      </p>
+      {explainWholesale && (
+        <p>
+          Chia thành ba cụm giúp nhìn rõ nhóm chi lớn trên nhiều ngành hàng và nhóm tập trung vào
+          tạp hóa, sữa và tẩy rửa. Khi lấy mẫu lại, hai cụm ổn định hơn (ARI {formatDecimal(ari(2))})
+          nhưng cho ít chi tiết hơn. Độ ổn định giảm từ {formatDecimal(ari(3))} ở ba cụm
+          xuống {formatDecimal(ari(4))} ở bốn cụm.
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function ModelsPage() {
   const { versions, current } = useVersions();
   const groups = useMemo(() => groupEvaluation(current?.evaluation ?? []), [current]);
@@ -149,12 +172,9 @@ export default function ModelsPage() {
         <>
           {current && (
             <>
-              <h2>Vì sao chọn K = {current.k}</h2>
-              <p>
-                K là số cụm. Chấm đậm trên biểu đồ là K của phiên bản này. Không chỉ số nào tự quyết
-                định được K, nên cần xem cùng lúc bốn điều:
-              </p>
-              <ul className="criteria">
+              <h2>Vì sao chọn K = {current.k}?</h2>
+              <ModelChoice current={current} />
+              <ul className="criteria" aria-label="Tiêu chí chọn số cụm">
                 {CRITERIA.map((text) => (
                   <li key={text}>{text}</li>
                 ))}
@@ -164,7 +184,7 @@ export default function ModelsPage() {
                   key={preprocessing}
                   preprocessing={preprocessing}
                   rows={rows}
-                  chosenK={current.k}
+                  chosenK={current.preprocessing === preprocessing ? current.k : undefined}
                 />
               ))}
               {groups.length > 1 && (

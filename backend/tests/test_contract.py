@@ -1,5 +1,3 @@
-"""Gói giả phải đạt cùng bộ kiểm tra với gói thật, và bộ kiểm tra phải bắt được lỗi."""
-
 import numpy as np
 import pytest
 

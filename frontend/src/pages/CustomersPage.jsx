@@ -17,7 +17,6 @@ import { useVersions } from "../lib/versions.jsx";
 const FILTERS = ["segment_id", "channel", "region", "sort", "order"];
 const COLUMNS = [...FEATURES, { key: "total_spend", label: "Tổng chi" }];
 
-/** Trên điện thoại chỉ giữ cột tổng chi, sáu khoản chi xem ở trang chi tiết. */
 const columnClass = (key) => (key === "total_spend" ? "number" : "number wide-only");
 
 const describePlace = ({ channel, region }) =>
@@ -26,7 +25,6 @@ const describePlace = ({ channel, region }) =>
 function SortHeader({ column, label, className, filters, onSort }) {
   const active = (filters.sort ?? "id") === column;
   const descending = active && filters.order === "desc";
-  // Bấm lần đầu vào khoản chi thì xếp cao xuống thấp, vì thường cần xem khách chi nhiều nhất.
   const next = active ? !descending : column !== "id";
   return (
     <th
@@ -77,8 +75,8 @@ function ExportButton({ params, onError }) {
 export default function CustomersPage() {
   const navigate = useNavigate();
   const { name, current, active, showAssigned } = useVersions();
-  // Bộ lọc nằm trên địa chỉ trang, nên nút Quay lại và đường dẫn chia sẻ đều giữ được.
   const [search, setSearch] = useSearchParams();
+  const returnState = { listFilters: search.toString(), version: name };
   const [actionError, setActionError] = useState(null);
   const [message, setMessage] = useState("");
 
@@ -138,10 +136,9 @@ export default function CustomersPage() {
             </button>
           )}
         </SegmentFilter>
-        <CustomerLookup onFind={(id) => navigate(`/customers/${id}`)} />
+        <CustomerLookup onFind={(id) => navigate(`/customers/${id}`, { state: returnState })} />
         {labelFilter("channel", "Kênh", CHANNELS)}
         {labelFilter("region", "Vùng", REGIONS)}
-        {/* Mã cụm của phiên bản khác mang nghĩa khác, nên bỏ bộ lọc cụm khi đổi phiên bản. */}
         <VersionSelect onChange={() => update({ segment_id: "" })} />
       </div>
       {actionError && <ErrorBox error={actionError} />}
@@ -150,7 +147,14 @@ export default function CustomersPage() {
         {(data) =>
           data.total === 0 ? (
             <Empty>
-              <p>Không có khách nào khớp bộ lọc.</p>
+              {search.size ? (
+                <>
+                  <p>Không có khách nào khớp bộ lọc.</p>
+                  <button type="button" onClick={() => setSearch({})}>Xem tất cả khách hàng</button>
+                </>
+              ) : (
+                <Link className="button" to="/customers/new">Thêm khách hàng đầu tiên</Link>
+              )}
             </Empty>
           ) : (
             <>
@@ -177,7 +181,7 @@ export default function CustomersPage() {
                     {data.items.map((item) => (
                       <tr key={item.id}>
                         <th scope="row">
-                          <Link to={`/customers/${item.id}`}>Khách {item.id}</Link>
+                          <Link to={`/customers/${item.id}`} state={returnState}>Khách {item.id}</Link>
                           <small className="wide-only">{describePlace(item)}</small>
                         </th>
                         <td>

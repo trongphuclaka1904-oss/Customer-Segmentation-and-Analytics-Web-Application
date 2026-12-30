@@ -1,9 +1,3 @@
-"""Chạy backend và frontend ở máy cá nhân: uv run python main.py
-
-Thêm --demo để dùng dữ liệu và mô hình giả trong database demo riêng.
-Không tự chạy migration, nhập dữ liệu hay huấn luyện. Xem README.md.
-"""
-
 import argparse
 import os
 import shutil
@@ -18,7 +12,7 @@ from backend.app.config import ROOT_DIR, get_settings
 
 FRONTEND_DIR = ROOT_DIR / "frontend"
 VITE = FRONTEND_DIR / "node_modules" / "vite" / "bin" / "vite.js"
-FRONTEND_PORT = 5173  # Khớp với frontend/vite.config.js
+FRONTEND_PORT = 5173
 
 
 def check_port(port: int) -> None:
@@ -38,14 +32,13 @@ def build_commands(demo: bool) -> list[tuple[str, list[str], str]]:
     if node is None:
         sys.exit("Chưa cài Node.js.")
     if not VITE.exists():
-        sys.exit("Chưa cài thư viện giao diện. Hãy chạy: npm install --prefix frontend")
+        sys.exit("Chưa cài thư viện giao diện. Hãy chạy: npm.cmd ci --prefix frontend")
 
     for port in (settings.api_port, FRONTEND_PORT):
         check_port(port)
 
     backend = [sys.executable, "-m", "uvicorn", "backend.demo:app" if demo else "backend.app.main:app"]
     backend += ["--host", settings.api_host, "--port", str(settings.api_port)]
-    # Gọi thẳng node thay vì npm để khi dừng không còn tiến trình con bị bỏ lại trên Windows.
     return [
         ("backend", backend, str(ROOT_DIR)),
         ("frontend", [node, str(VITE)], str(FRONTEND_DIR)),
@@ -86,7 +79,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    # Terminal Windows có thể không dùng UTF-8, tránh lỗi khi in tiếng Việt.
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

@@ -1,8 +1,3 @@
-"""Gói và hàm giả để làm phần ứng dụng khi chưa có mô hình thật.
-
-Quy tắc chia cụm ở đây chỉ dựa trên tổng chi, KHÔNG phải K-Means. Không dùng số liệu này để báo cáo.
-"""
-
 import json
 from importlib.metadata import version as installed_version
 from pathlib import Path
@@ -51,7 +46,6 @@ def summarize(X, segment_ids, k):
 
 
 def install(monkeypatch) -> None:
-    """Thay ba hàm thật bằng hàm giả trong phạm vi một ca kiểm thử."""
     monkeypatch.setattr("ml.inference.assign", assign)
     monkeypatch.setattr("ml.inference.project", project)
     monkeypatch.setattr("ml.profiling.summarize", summarize)

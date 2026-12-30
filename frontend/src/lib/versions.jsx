@@ -6,10 +6,6 @@ import { useApi } from "./useApi.js";
 const VersionContext = createContext(null);
 const STORAGE_KEY = "model-version";
 
-/**
- * Phiên bản đang xem, dùng chung cho mọi màn hình để số liệu luôn cùng một phiên bản.
- * Lưu trong thẻ trình duyệt: nếu tải lại trang mà đổi phiên bản, bộ lọc cụm sẽ mang nghĩa khác.
- */
 export function VersionProvider({ children }) {
   const query = useApi(getModelVersions, []);
   const [selected, setSelected] = useState(() => sessionStorage.getItem(STORAGE_KEY));
@@ -23,7 +19,6 @@ export function VersionProvider({ children }) {
     const versions = query.data?.items ?? [];
     const active = versions.find((item) => item.is_active) ?? null;
     const current = versions.find((item) => item.version === selected) ?? active;
-    /** Chuyển sang phiên bản vừa dùng để gán, kể cả khi nó mới được kích hoạt ở nơi khác. */
     const showAssigned = (version) => {
       select(version);
       if (version !== active?.version) query.reload();
