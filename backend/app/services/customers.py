@@ -1,5 +1,3 @@
-"""Truy vấn khách hàng kèm lượt gán mới nhất."""
-
 from collections.abc import Sequence
 
 from sqlalchemy import BigInteger, Row, Select, cast, func, select
@@ -10,7 +8,6 @@ from backend.app.schemas import CustomerFilter, CustomerQuery
 from backend.app.services.assignments import latest_assignments
 from ml.feature_schema import FEATURES
 
-# Ép sang BIGINT vì tổng sáu khoản chi có thể vượt giới hạn INTEGER.
 _BIG_SPEND = [cast(getattr(Customer, name), BigInteger) for name in FEATURES]
 TOTAL_SPEND = sum(_BIG_SPEND[1:], start=_BIG_SPEND[0])
 
@@ -40,7 +37,6 @@ def _filtered(version: str | None, filters: CustomerFilter) -> Select:
 def _ordered(statement: Select, filters: CustomerFilter) -> Select:
     column = TOTAL_SPEND if filters.sort == "total_spend" else getattr(Customer, filters.sort)
     direction = column.desc() if filters.order == "desc" else column.asc()
-    # Thêm ID để hai khách bằng nhau luôn có thứ tự cố định, tránh lặp hoặc sót khi sang trang.
     return statement.order_by(direction, Customer.id)
 
 

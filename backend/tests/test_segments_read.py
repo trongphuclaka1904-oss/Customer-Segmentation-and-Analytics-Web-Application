@@ -1,10 +1,7 @@
-"""Thống kê, biểu đồ, lịch sử và phiên bản."""
-
 import pytest
 
 
 def test_reassigned_customer_counts_once(client, factory):
-    """Hai lượt trong lịch sử, một khách trong thống kê, một điểm trên biểu đồ."""
     factory.version(active=True)
     customer = factory.customer()
     factory.assign(customer, 1, minutes=0)
@@ -84,7 +81,6 @@ def test_unknown_version(client, factory, path):
 
 def test_chart_uses_saved_label(client, factory):
     factory.version(active=True)
-    # Theo quy tắc giả, khách này thuộc cụm 2, nhưng nhãn đã lưu là 0.
     factory.assign(factory.customer(spend=1), 0)
     assert client.get("/segments/visualization").json()["points"][0]["segment_id"] == 0
 

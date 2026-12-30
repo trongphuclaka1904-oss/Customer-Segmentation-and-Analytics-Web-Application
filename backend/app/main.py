@@ -1,5 +1,3 @@
-"""Khởi tạo ứng dụng FastAPI."""
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 

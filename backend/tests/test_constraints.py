@@ -1,5 +1,3 @@
-"""Database phải tự từ chối dữ liệu sai, kể cả khi dữ liệu không đi qua API."""
-
 from datetime import UTC, datetime
 from uuid import uuid4
 

@@ -1,5 +1,3 @@
-"""Gán cụm và truy vấn lượt gán."""
-
 from datetime import datetime
 from uuid import UUID
 
@@ -16,8 +14,6 @@ from backend.app.services.operations import run_once
 from ml import inference
 from ml.feature_schema import FEATURES
 
-# Số tùy ý, chỉ cần cố định. Gán cụm giữ khóa chung, kích hoạt phiên bản giữ khóa riêng, nên
-# không khách nào được gán bằng bản cũ sau khi bản mới đã gán lại toàn bộ.
 ACTIVATION_LOCK = 7_292_001
 
 
@@ -27,7 +23,6 @@ def spend_matrix(customers: list[Customer]) -> np.ndarray:
 
 
 def predict(version: ModelVersion, X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Mã cụm và khoảng cách tới tâm. Không bao giờ huấn luyện lại."""
     segment_ids, distances = inference.assign(load_package(version), X)
     if segment_ids.min() < 0 or segment_ids.max() >= version.k or not np.isfinite(distances).all():
         message = f"Mô hình {version.version} trả kết quả không hợp lệ."
@@ -36,7 +31,6 @@ def predict(version: ModelVersion, X: np.ndarray) -> tuple[np.ndarray, np.ndarra
 
 
 def database_time(session: Session) -> datetime:
-    """Dùng đồng hồ của database cho mọi lượt gán để thứ tự lịch sử luôn đúng."""
     return session.scalar(select(func.clock_timestamp()))
 
 
@@ -66,8 +60,6 @@ def _wait_for_activation(session: Session) -> None:
 
 
 def create_customer(session: Session, key: str, data: CustomerCreate) -> dict:
-    """Tạo hồ sơ, kèm gán cụm nếu được yêu cầu. Gán lỗi thì hồ sơ cũng không được lưu."""
-
     def action(operation_id: UUID) -> tuple[dict, CustomerSegment | None]:
         _wait_for_activation(session)
         customer = Customer(**data.model_dump(exclude={"assign_segment"}))
@@ -88,8 +80,6 @@ def create_customer(session: Session, key: str, data: CustomerCreate) -> dict:
 
 
 def assign_customer(session: Session, key: str, customer_id: int) -> dict:
-    """Gán cụm cho khách đã có. Mỗi lần gán thêm một dòng lịch sử."""
-
     def action(operation_id: UUID) -> tuple[dict, CustomerSegment]:
         _wait_for_activation(session)
         customer = session.get(Customer, customer_id)
@@ -109,11 +99,6 @@ def assign_customer(session: Session, key: str, customer_id: int) -> dict:
 
 
 def latest_assignments(version: str | None) -> Subquery:
-    """Lượt gán mới nhất của mỗi khách trong một phiên bản.
-
-    Danh sách, thống kê và biểu đồ đều dùng truy vấn này nên số liệu luôn khớp nhau.
-    version = None cho kết quả rỗng, dùng khi chưa có mô hình hoạt động.
-    """
     return (
         select(CustomerSegment.customer_id, CustomerSegment.segment_id, CustomerSegment.assigned_at)
         .ext(distinct_on(CustomerSegment.customer_id))
@@ -135,7 +120,6 @@ def list_history(
     version: str | None = None,
     customer_id: int | None = None,
 ) -> tuple[list[tuple[CustomerSegment, ModelVersion]], int]:
-    """Mọi lượt gán, mới nhất trước, kèm tổng số. Bỏ trống bộ lọc để lấy tất cả."""
     conditions = []
     if version is not None:
         conditions.append(CustomerSegment.model_version == version)

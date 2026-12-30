@@ -1,5 +1,3 @@
-"""Dạng lỗi chung và việc đọc gói mô hình."""
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session

@@ -1,5 +1,3 @@
-"""Bảo đảm một thao tác ghi chỉ có hiệu lực một lần, kể cả khi client gửi lại hoặc gửi đồng thời."""
-
 import hashlib
 import json
 from collections.abc import Callable
@@ -26,14 +24,8 @@ def run_once(
     action: Callable[[UUID], tuple[dict, CustomerSegment | None]],
     status: int = 201,
 ) -> dict:
-    """Chạy `action` và lưu phản hồi trong cùng một giao dịch.
-
-    `action` trả về phản hồi JSON và lượt gán cần ghi (nếu có). Gửi lại cùng khóa và cùng nội dung
-    sẽ nhận phản hồi cũ. Mọi lỗi đều hoàn tác toàn bộ, nên khóa đó vẫn dùng lại được để thử lại.
-    """
     request_hash = _digest(payload).hex()
     try:
-        # Hai yêu cầu cùng khóa phải xếp hàng: yêu cầu sau chờ đến khi yêu cầu trước commit.
         lock_id = int.from_bytes(_digest([endpoint, key])[:8], signed=True)
         session.execute(select(func.pg_advisory_xact_lock(lock_id)))
         saved = session.scalar(
@@ -62,7 +54,6 @@ def run_once(
                 response_status=status,
             )
         )
-        # Lượt gán tham chiếu tới thao tác, nên thao tác phải được ghi trước.
         session.flush()
         if assignment is not None:
             session.add(assignment)

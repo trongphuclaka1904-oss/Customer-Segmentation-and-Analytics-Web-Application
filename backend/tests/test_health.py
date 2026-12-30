@@ -1,5 +1,3 @@
-"""/health chỉ báo API còn sống, /ready báo đã gán cụm được chưa."""
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -41,7 +39,6 @@ def test_ready_when_package_is_missing(client, factory):
 
 
 def test_ready_before_migration(client, session):
-    # Giao dịch của fixture sẽ hoàn tác lệnh này.
     session.execute(text("DROP TABLE customer_segments, model_versions"))
     response = client.get("/ready")
     assert response.status_code == 503
@@ -49,7 +46,6 @@ def test_ready_before_migration(client, session):
 
 
 def test_ready_when_database_is_down():
-    # Cổng 1 không có PostgreSQL. Phản hồi không được lộ địa chỉ hay mật khẩu.
     broken = build_engine("postgresql+psycopg://someone:secret-pw@127.0.0.1:1/nothing")
 
     def broken_session():

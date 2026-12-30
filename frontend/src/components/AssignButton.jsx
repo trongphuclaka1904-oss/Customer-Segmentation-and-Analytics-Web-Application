@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { assignCustomer } from "../api/client.js";
 import { createKeyKeeper } from "../lib/idempotency.js";
 
-/** Gán cụm bằng phiên bản đang hoạt động. Bấm lại sau lỗi vẫn là cùng một thao tác. */
 export function AssignButton({ customerId, children, onDone, onError }) {
   const keeper = useRef(null);
   keeper.current ??= createKeyKeeper();

@@ -1,5 +1,3 @@
-"""Đăng ký một gói mô hình và đưa vào sử dụng."""
-
 import json
 import re
 from dataclasses import dataclass
@@ -21,8 +19,6 @@ from ml.contract import check_package
 
 
 class ActivationError(Exception):
-    """Gói không dùng được. `problems` liệt kê từng lý do."""
-
     def __init__(self, *problems: str) -> None:
         super().__init__("; ".join(problems))
         self.problems = problems
@@ -37,11 +33,6 @@ class ActivationResult:
 
 
 def activate(session: Session, folder: Path) -> ActivationResult:
-    """Đăng ký gói, gán mọi khách rồi đổi phiên bản hoạt động, tất cả trong một giao dịch.
-
-    Lỗi ở bất kỳ bước nào thì phiên bản cũ vẫn hoạt động như trước. Kích hoạt lại một phiên bản
-    đã có chỉ gán thêm những khách chưa có nhãn của phiên bản đó.
-    """
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", folder.name):
         raise ActivationError("Tên phiên bản chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang.")
     problems = check_package(folder)
@@ -52,7 +43,6 @@ def activate(session: Session, folder: Path) -> ActivationResult:
         session.execute(select(func.pg_advisory_xact_lock(ACTIVATION_LOCK)))
         version = _register(session, folder.name, metadata)
         result = _assign_all(session, version)
-        # Tắt bản cũ trước, vì database không cho phép hai bản cùng hoạt động dù chỉ trong chốc lát.
         session.execute(
             update(ModelVersion)
             .where(ModelVersion.is_active, ModelVersion.version != version.version)
@@ -74,10 +64,9 @@ def _register(session: Session, name: str, metadata: dict) -> ModelVersion:
         )
         session.add(version)
     elif version.model_metadata["artifact_sha256"] != metadata["artifact_sha256"]:
-        # Lịch sử đang trỏ tới mô hình cũ, thay nội dung sẽ làm sai ý nghĩa các nhãn đã lưu.
         raise ActivationError(f"{name} đã đăng ký với một mô hình khác. Hãy dùng tên phiên bản mới.")
     else:
-        version.model_metadata = metadata  # Cho phép sửa tên và mô tả cụm.
+        version.model_metadata = metadata
     session.flush()
     return version
 

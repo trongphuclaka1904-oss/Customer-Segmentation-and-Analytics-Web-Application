@@ -1,5 +1,3 @@
-"""Đọc cấu hình từ biến môi trường và tệp .env ở thư mục gốc."""
-
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +11,6 @@ class Settings(BaseSettings):
         env_file=ROOT_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
-        # Không in giá trị đầu vào khi báo lỗi, vì DATABASE_URL chứa mật khẩu.
         hide_input_in_errors=True,
     )
 
@@ -30,7 +27,6 @@ class Settings(BaseSettings):
 
     @property
     def model_path(self) -> Path:
-        """Đường dẫn tương đối được tính từ thư mục gốc của dự án."""
         return ROOT_DIR / self.model_dir
 
 

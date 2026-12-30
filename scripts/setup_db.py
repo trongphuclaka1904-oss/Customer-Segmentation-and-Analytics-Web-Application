@@ -1,9 +1,3 @@
-"""Thiết lập database lần đầu: uv run python -m scripts.setup_db
-
-Tạo .env nếu chưa có, hỏi mật khẩu PostgreSQL, tạo hai database và chạy migration.
-Chạy lại nhiều lần vẫn an toàn: database đã có thì giữ nguyên dữ liệu.
-"""
-
 import sys
 from getpass import getpass
 from io import StringIO
@@ -27,7 +21,6 @@ def read_env_text() -> str:
     text = source.read_text(encoding="utf-8")
     if PLACEHOLDER in text:
         password = getpass("Mật khẩu PostgreSQL (không hiện khi gõ): ")
-        # Mã hóa kiểu URL để mật khẩu có ký tự như @ hoặc # vẫn dùng được.
         text = text.replace(PLACEHOLDER, f":{quote(password, safe='')}@")
     return text
 
@@ -66,7 +59,6 @@ def main() -> None:
             f"Không kết nối được PostgreSQL tại {urls[0].host}:{urls[0].port} "
             f"với tài khoản {urls[0].username}. Kiểm tra mật khẩu và dịch vụ PostgreSQL."
         )
-    # Chỉ lưu sau khi mật khẩu đã dùng được.
     ENV_FILE.write_text(text, encoding="utf-8")
 
     config = Config(ROOT_DIR / "alembic.ini")

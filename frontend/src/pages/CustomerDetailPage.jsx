@@ -1,6 +1,6 @@
 import { ArrowLeft, CircleCheck } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 
 import { getCustomer } from "../api/client.js";
 import { AssignButton } from "../components/AssignButton.jsx";
@@ -17,7 +17,6 @@ import { formatDecimal, formatNumber, formatTime } from "../lib/format.js";
 import { useApi } from "../lib/useApi.js";
 import { useVersions } from "../lib/versions.jsx";
 
-/** Khách này có điển hình cho cụm không, nói bằng lời trước rồi mới tới con số. */
 function Fit({ customer }) {
   const distance = customer.distance_to_center;
   if (distance === null) {
@@ -36,6 +35,26 @@ function Fit({ customer }) {
       <CircleCheck size={20} aria-hidden="true" />
       Nằm trong phạm vi bình thường của cụm, cách tâm {formatDecimal(distance)}.
     </p>
+  );
+}
+
+function AssignmentReason({ explanation }) {
+  const { second_segment_id, second_segment_name, second_distance, contributions } = explanation;
+  const drivers = FEATURES.filter(({ key }) => contributions[key] > 0)
+    .sort((a, b) => contributions[b.key] - contributions[a.key])
+    .slice(0, 2)
+    .map(({ label }) => label.toLocaleLowerCase("vi"));
+  if (!drivers.length) return null;
+  return (
+    <div className="assignment-reason">
+      <h3>Vì sao khách thuộc cụm này?</h3>
+      <p>
+        Cụm gần thứ hai là <b>{segmentLabel(second_segment_id, second_segment_name)}</b>,
+        cách khách {formatDecimal(second_distance)}. Khi so hai tâm cụm, mức chi cho{" "}
+        <strong>{drivers.join(" và ")}</strong> góp phần nhiều nhất giúp khách gần tâm cụm hiện tại hơn.
+      </p>
+      <p className="hint">Phép so sánh dựa trên chi tiêu đã chuẩn hóa và không giải thích động cơ mua hàng.</p>
+    </div>
   );
 }
 
@@ -58,6 +77,7 @@ function AssignmentPanel({ customer, children }) {
         {segmentLabel(id, name)}
       </h2>
       <Fit customer={customer} />
+      {customer.explanation && <AssignmentReason explanation={customer.explanation} />}
       {customer.comparison && (
         <Differences comparison={compareSpend(customer, customer.comparison.overall_median)} />
       )}
@@ -66,7 +86,6 @@ function AssignmentPanel({ customer, children }) {
   );
 }
 
-/** Thanh là khách này, hai vạch là trung vị của cụm và của mọi khách. Mọi dòng dùng chung thang. */
 function SpendBar({ value, segmentMedian, overallMedian, max, color }) {
   const position = (amount) => `${(amount / max) * 100}%`;
   return (
@@ -219,6 +238,12 @@ function Profile({ customer }) {
 
 function CustomerDetail({ id }) {
   const { name, active, showAssigned } = useVersions();
+  const { state } = useLocation();
+  const filters = new URLSearchParams(state?.listFilters);
+  if (name !== state?.version) {
+    filters.delete("segment_id");
+    filters.delete("page");
+  }
   const query = useApi((signal) => getCustomer(id, name, signal), [id, name]);
   const [actionError, setActionError] = useState(null);
   const [message, setMessage] = useState("");
@@ -232,7 +257,7 @@ function CustomerDetail({ id }) {
 
   return (
     <>
-      <Link className="back" to="/customers">
+      <Link className="back" to={{ pathname: "/customers", search: filters.toString() }}>
         <ArrowLeft size={18} aria-hidden="true" />
         Danh sách khách hàng
       </Link>

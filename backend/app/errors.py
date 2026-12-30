@@ -1,5 +1,3 @@
-"""Đưa mọi lỗi về cùng một dạng JSON: code, message, fields."""
-
 import logging
 
 from fastapi import FastAPI, Request
@@ -14,8 +12,6 @@ logger = logging.getLogger(__name__)
 
 
 class ApiError(Exception):
-    """Lỗi nghiệp vụ có thể hiển thị cho người dùng."""
-
     def __init__(self, status: int, code: str, message: str, **fields: str) -> None:
         super().__init__(message)
         self.status = status
@@ -26,7 +22,6 @@ def _response(status: int, body: ErrorResponse) -> JSONResponse:
     return JSONResponse(status_code=status, content=body.model_dump())
 
 
-# Khóa là loại lỗi của Pydantic. Giá trị trong ngoặc nhọn lấy từ ngữ cảnh của lỗi.
 MESSAGES = {
     "missing": "Bắt buộc phải có.",
     "int_parsing": "Phải là số nguyên.",
@@ -44,7 +39,6 @@ MESSAGES = {
 
 
 def _describe(error: dict) -> tuple[str, str]:
-    # Phần tử đầu của loc là nơi chứa tham số (query, path, body), không phải tên trường.
     if error["type"] == "json_invalid":
         return "body", MESSAGES["json_invalid"]
     name = ".".join(str(part) for part in error["loc"][1:]) or str(error["loc"][0])
@@ -79,6 +73,5 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     def handle_unexpected(request: Request, error: Exception) -> JSONResponse:
-        # Starlette vẫn ghi đầy đủ lỗi ở máy chủ, phản hồi không lộ chi tiết.
         body = ErrorResponse(code="internal_error", message="Máy chủ gặp lỗi ngoài dự kiến.")
         return _response(500, body)

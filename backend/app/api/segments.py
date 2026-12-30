@@ -1,5 +1,3 @@
-"""Thống kê và biểu đồ cụm."""
-
 from typing import Annotated
 
 import numpy as np

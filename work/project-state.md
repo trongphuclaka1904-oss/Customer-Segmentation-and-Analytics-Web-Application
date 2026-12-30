@@ -71,3 +71,17 @@ The local PowerPoint renderer was unavailable in this environment. XML content, 
 - Purpose: Fixed the feature-order contradiction by making inference use the explicit schema order, replaced the vague "Người A" handoff with Nguyễn Tuấn Vỹ, and clarified that `docs/` is planned while the current documents are in `Midterm-Submission/`.
 - Backups: `work/project-backup/02-Implementation-Pipeline-before-doc-fix.md`, `work/project-backup/03-Project-Architecture-before-doc-fix.md`
 - Verification: Confirmed the explicit feature order appears consistently in both documents and all five referenced local diagram/document paths exist.
+
+## 2026-12-30 · Tích hợp wholesale-v1
+
+- Đối chiếu 12 slide, tài liệu 02 và 03. Hoàn thiện ứng dụng, cải thiện UI/UX và viết README theo mẫu bài thực hành.
+- Bản chính tại thư mục gốc. Git 1aaf75b trước cập nhật, b9866e0 sau fast-forward origin/main. Bản sao tệp khóa cục bộ trước cập nhật ở work/project-backup/dec30-1aaf75b/package-lock.json. Chưa push. Giữ nguyên bản nộp giữa kỳ.
+- SHA-256 khớp tệp UCI 292. Đã thêm 440 hồ sơ vào database chính trống, kích hoạt wholesale-v1 và ghi 440 lượt gán. Khôi phục mã nguồn không hoàn tác PostgreSQL. Gói joblib nằm ngoài Git.
+- Thêm nhập, huấn luyện, suy luận, giải thích và phân tích trong ml/ và scripts/. Cập nhật API, giao diện, README, PROJECT_GUIDE và docs/analysis. Sửa lệnh test Node trên Windows.
+- Đã kiểm tra 170 ca Python, 5 ca Node, build, ml.contract, Alembic 0001, 440 nhãn API trùng lúc huấn luyện, CSV theo cụm 145/83/212. Đã xem 7 màn hình và thử lỗi nhập liệu. Chưa thử cài trên máy thứ hai.
+
+## 2026-12-30 · Đối chiếu Topic 7 và dọn chú thích
+
+- Đối chiếu Topics-Final.pdf trang 1–3, 7, 9–10 và 13–17. Cần xem lại CSV, tập test độc lập và gói nộp. Các đề xuất chưa thay đổi nghiệp vụ.
+- Bản chính ở gốc dự án. Đã xác minh bản sao trước chỉnh sửa tại work/project-backup/topic7-before-clean.zip cho 69 tệp và nhật ký. Dọn 63 chú thích Python, 82 docstring nội bộ và 65 chú thích frontend. Giữ mô tả OpenAPI, thông tin migration và chỉ dẫn định dạng.
+- Đã đối chiếu cây cú pháp Python, nội dung frontend ngoài chú thích và khoảng trắng, OpenAPI và 440 điểm PCA. 170 kiểm thử Python, 5 kiểm thử Node và bản build đạt. Có cảnh báo tương thích TestClient/httpx.

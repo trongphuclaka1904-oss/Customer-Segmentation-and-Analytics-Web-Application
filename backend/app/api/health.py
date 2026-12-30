@@ -1,5 +1,3 @@
-"""Kiểm tra dịch vụ."""
-
 import logging
 from typing import Annotated
 
@@ -34,7 +32,6 @@ def ready(session: Annotated[Session, Depends(get_session)]):
     try:
         version = find_version(session, None)
     except OperationalError:
-        # Chi tiết chỉ ghi ở máy chủ, không gửi địa chỉ database ra ngoài.
         logger.exception("Không kết nối được database")
         return _not_ready("Không kết nối được database.", database="unavailable")
     except ProgrammingError:

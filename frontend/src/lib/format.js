@@ -8,14 +8,9 @@ const orDash = (format) => (value) => (value === null || value === undefined ? "
 export const formatNumber = orDash((value) => integer.format(value));
 export const formatDecimal = orDash((value) => decimal.format(value));
 export const formatPercent = orDash((value) => percent.format(value));
-/** API trả giờ UTC, ở đây đổi sang giờ của máy người dùng. */
 export const formatTime = orDash((value) => dateTime.format(new Date(value)));
 export const formatRatio = (value) => `×${decimal.format(value)}`;
 
-/**
- * Đọc số tiền người dùng gõ. Nhận "1200", "1.200", "1 200"; trả về null nếu không phải số nguyên.
- * "1.5" bị từ chối thay vì âm thầm hiểu thành 15.
- */
 export function parseSpend(text) {
   const value = text.trim();
   if (/^\d+$/.test(value)) return Number(value);

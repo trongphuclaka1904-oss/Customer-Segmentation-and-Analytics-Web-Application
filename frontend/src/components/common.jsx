@@ -13,10 +13,8 @@ const PATHS = {
   rectRot: <path d="M6 0 12 6 6 12 0 6Z" />,
 };
 
-/** Biến --segment để CSS tô nền nhạt theo màu cụm. */
 export const segmentStyle = (id) => ({ "--segment": segmentColor(id) });
 
-/** Màu và hình dạng giống hệt trên biểu đồ phân tán. */
 export function SegmentMark({ id }) {
   return (
     <svg className="segment-mark" viewBox="0 0 12 12" aria-hidden="true" fill={segmentColor(id)}>
@@ -34,7 +32,6 @@ export function SegmentTag({ id, name }) {
   );
 }
 
-/** Tiêu đề trang. Nhận tiêu điểm khi chuyển trang để người dùng bàn phím biết đã sang màn hình mới. */
 export function PageHeader({ title, question, children }) {
   const heading = useRef(null);
   useEffect(() => {
@@ -54,7 +51,6 @@ export function PageHeader({ title, question, children }) {
   );
 }
 
-/** Lời giải thích thuật ngữ, đóng sẵn để người đã quen không phải đọc lại. */
 export function Help({ title = "Cách đọc", children }) {
   return (
     <details className="help">
@@ -67,7 +63,6 @@ export function Help({ title = "Cách đọc", children }) {
   );
 }
 
-/** Vùng thông báo thành công. Luôn có trên trang để trình đọc màn hình đọc khi nội dung đổi. */
 export function SuccessMessage({ children }) {
   return (
     <p role="status" className="message">
@@ -88,7 +83,6 @@ export function Select({ label, value, onChange, children }) {
   );
 }
 
-/** Chỉ đổi phiên bản đang xem. Gán cụm luôn dùng bản đang hoạt động ở máy chủ. */
 export function VersionSelect({ onChange }) {
   const { versions, name, select } = useVersions();
   if (versions.length === 0) return null;
@@ -148,7 +142,6 @@ function DifferenceList({ title, Arrow, items }) {
   );
 }
 
-/** Các nhóm hàng chênh rõ nhất so với mặt bằng chung, lấy từ compareSpend. */
 export function Differences({ comparison }) {
   const { higher, lower } = comparison;
   if (higher.length + lower.length === 0) return <p>Gần với mặt bằng chung ở mọi nhóm hàng.</p>;

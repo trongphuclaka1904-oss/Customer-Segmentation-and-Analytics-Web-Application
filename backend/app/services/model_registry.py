@@ -1,5 +1,3 @@
-"""Chọn phiên bản mô hình và đọc gói tương ứng."""
-
 import hashlib
 import io
 import logging
@@ -20,7 +18,6 @@ logger = logging.getLogger(__name__)
 
 
 def find_version(session: Session, name: str | None) -> ModelVersion | None:
-    """Phiên bản được yêu cầu, hoặc bản hoạt động nếu bỏ trống. None khi chưa có bản hoạt động."""
     if name is None:
         return session.scalar(select(ModelVersion).where(ModelVersion.is_active))
     version = session.get(ModelVersion, name)
@@ -43,7 +40,6 @@ def list_versions(session: Session) -> list[ModelVersion]:
 
 
 def segment_labels(version: ModelVersion) -> dict[int, dict]:
-    """Tên và mô tả cụm theo mã. Mã cụm chỉ có nghĩa trong phiên bản này."""
     return {label["segment_id"]: label for label in version.model_metadata.get("segments", [])}
 
 
@@ -52,7 +48,6 @@ def segment_name(version: ModelVersion, segment_id: int) -> str | None:
 
 
 def load_package(version: ModelVersion) -> dict:
-    """Đọc gói mô hình. Mã băm được đối chiếu với giá trị đã lưu trong database lúc đăng ký."""
     path = get_settings().model_path / version.artifact_key / "model.joblib"
     try:
         for name in LIBRARIES:
@@ -68,8 +63,6 @@ def load_package(version: ModelVersion) -> dict:
 @lru_cache(maxsize=4)
 def _read_package(path: Path, expected_sha256: str) -> dict:
     content = path.read_bytes()
-    # joblib có thể chạy mã tùy ý khi mở tệp, nên phải kiểm tra mã băm trước. Mở đúng phần
-    # byte vừa kiểm tra để tệp không thể bị thay giữa hai lần đọc.
     if hashlib.sha256(content).hexdigest() != expected_sha256:
         raise ValueError("mã băm của model.joblib không khớp")
     return joblib.load(io.BytesIO(content))

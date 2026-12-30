@@ -1,8 +1,5 @@
-// Nơi duy nhất trong frontend gọi HTTP.
-
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
-/** Lỗi theo dạng chung của backend: code, message, fields. status = 0 khi mất kết nối. */
 export class ApiError extends Error {
   constructor(status, { code, message, fields } = {}) {
     super(message ?? "Yêu cầu thất bại.");

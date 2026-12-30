@@ -1,5 +1,3 @@
-"""Danh sách, xuất CSV và chi tiết khách hàng."""
-
 import csv
 import io
 from typing import Annotated
@@ -101,7 +99,6 @@ def post_customer(
     return CustomerCreated.model_validate(create_customer(session, key, data))
 
 
-# Phải khai báo trước /{customer_id}, nếu không "export" bị hiểu là mã khách.
 @router.get("/export", response_class=Response, responses=error_responses(404, 422, 503))
 def export_customers(session: SessionDep, query: Annotated[CustomerFilter, Query()]) -> Response:
     """Tệp CSV gồm mọi khách khớp bộ lọc, không phân trang."""
@@ -118,7 +115,6 @@ def export_customers(session: SessionDep, query: Annotated[CustomerFilter, Query
             + [assignment.get(key) for key in CSV_ASSIGNMENT_COLUMNS]
         )
     return Response(
-        # utf-8-sig thêm dấu hiệu để Excel nhận ra tiếng Việt.
         content=output.getvalue().encode("utf-8-sig"),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="customers.csv"'},
@@ -139,7 +135,7 @@ def get_customer(
         raise ApiError(404, "customer_not_found", message, customer_id="Không tồn tại.")
     customer = _to_customer(row, version)
 
-    comparison = distance = is_unusual = None
+    comparison = distance = is_unusual = explanation = None
     if customer.assignment is not None:
         assigned = analytics.load_assigned(session, version)
         summary = analytics.summarize_segments(assigned, version.k)
@@ -148,18 +144,18 @@ def get_customer(
             overall_median=analytics.overall(assigned, np.median),
         )
         try:
-            distance = analytics.distance_to_center(
-                version, [getattr(customer, name) for name in FEATURES]
-            )
+            spend = [getattr(customer, name) for name in FEATURES]
+            distance = analytics.distance_to_center(version, spend)
+            explanation = analytics.explain_customer(version, spend)
             is_unusual = distance > version.model_metadata["distance_threshold"]
         except ApiError:
-            # Thiếu gói mô hình thì vẫn xem được hồ sơ, chỉ không có khoảng cách.
             pass
 
     history, history_total = list_history(session, limit=HISTORY_LIMIT, customer_id=customer_id)
     return CustomerDetail(
         **customer.model_dump(),
         comparison=comparison,
+        explanation=explanation,
         distance_to_center=distance,
         is_unusual=is_unusual,
         history=[assignment_fields(*item) for item in history],

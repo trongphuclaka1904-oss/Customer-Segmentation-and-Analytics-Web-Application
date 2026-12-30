@@ -10,7 +10,6 @@ import { useVersions } from "../lib/versions.jsx";
 export default function HistoryPage() {
   const { versions } = useVersions();
   const [search, setSearch] = useSearchParams();
-  // Màn hình này có bộ lọc riêng, mặc định xem mọi phiên bản.
   const version = search.get("model_version") ?? "";
   const page = Number(search.get("page")) || 1;
   const query = useApi(

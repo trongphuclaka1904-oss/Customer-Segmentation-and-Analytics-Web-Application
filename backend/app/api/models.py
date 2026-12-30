@@ -1,5 +1,3 @@
-"""Các phiên bản mô hình và bảng đánh giá K."""
-
 from fastapi import APIRouter
 
 from backend.app.api.common import SessionDep, error_responses
@@ -13,6 +11,7 @@ router = APIRouter(tags=["models"])
 def _to_info(row: ModelVersion) -> ModelVersionInfo:
     keys = ("seed", "n_samples", "explained_variance_ratio", "segments", "evaluation")
     return ModelVersionInfo(
+        preprocessing=row.model_metadata.get("preprocessing"),
         version=row.version,
         k=row.k,
         is_active=row.is_active,

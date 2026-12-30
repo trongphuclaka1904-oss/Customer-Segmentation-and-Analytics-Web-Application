@@ -35,7 +35,6 @@ function Scatter({ segments, visualization }) {
 
   const options = useMemo(
     () => ({
-      // Bắt điểm gần con trỏ nhất, không cần trỏ trúng chấm nhỏ.
       interaction: { mode: "nearest", intersect: false },
       scales: {
         x: axis(`PC1 (giữ ${formatPercent(first)} phương sai)`),
@@ -150,7 +149,6 @@ export default function SegmentsPage() {
   const query = useApi(
     async (signal) => {
       const summary = await getSummary(name, signal);
-      // Dùng đúng phiên bản vừa nhận, phòng khi bản hoạt động đổi giữa hai lần gọi.
       const visualization = await getVisualization(summary.model_version, signal);
       return { summary, visualization };
     },

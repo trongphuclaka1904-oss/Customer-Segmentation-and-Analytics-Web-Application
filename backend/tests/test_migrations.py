@@ -1,5 +1,3 @@
-"""Migration phải khớp với models.py và đảo ngược được."""
-
 from alembic import command
 from sqlalchemy import inspect
 
@@ -11,7 +9,6 @@ def test_upgrade_creates_all_tables(engine):
 
 
 def test_models_match_migrations(engine, alembic_config):
-    # Báo lỗi nếu models.py đã đổi mà chưa có migration mới.
     command.check(alembic_config)
 
 

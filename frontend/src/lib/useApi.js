@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-/**
- * Gọi API khi `deps` đổi. Trong lúc tải lại vẫn giữ dữ liệu cũ để màn hình không nhấp nháy.
- * `load` nhận AbortSignal, yêu cầu cũ bị hủy nên không thể ghi đè kết quả mới hơn.
- */
 export function useApi(load, deps) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ data: null, error: null, loading: true });
@@ -18,7 +14,6 @@ export function useApi(load, deps) {
         setState({ data: null, error, loading: false });
       });
     return () => controller.abort();
-    // `load` là hàm tạo mới mỗi lần vẽ, nên chỉ theo dõi các giá trị nó phụ thuộc.
   }, [...deps, attempt]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);

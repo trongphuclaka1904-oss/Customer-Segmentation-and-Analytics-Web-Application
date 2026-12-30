@@ -1,8 +1,3 @@
-"""Tạo dữ liệu mẫu cho kiểm thử.
-
-Lệnh commit ở đây chỉ kết thúc savepoint; fixture `session` vẫn hoàn tác mọi thứ sau mỗi ca.
-"""
-
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -22,7 +17,6 @@ class Factory:
         self.model_dir = model_dir
 
     def customer(self, spend: int = 100, **overrides) -> Customer:
-        """Mặc định cả sáu khoản chi bằng nhau, tổng chi là spend x 6."""
         row = Customer(**(dict.fromkeys(FEATURES, spend) | overrides))
         self.session.add(row)
         self.session.commit()

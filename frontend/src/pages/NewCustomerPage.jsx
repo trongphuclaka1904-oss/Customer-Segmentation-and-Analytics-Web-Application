@@ -18,7 +18,6 @@ const EMPTY = {
 };
 const FIELD_ORDER = Object.keys(EMPTY);
 
-/** Đổi nội dung form thành body gửi API, kèm lỗi theo từng trường. */
 function readForm(values) {
   const body = {};
   const errors = {};
@@ -116,7 +115,6 @@ export default function NewCustomerPage() {
   const keeper = useRef(null);
   keeper.current ??= createKeyKeeper();
 
-  // Chạy sau khi form đã mở khóa lại, nên ô nhập nhận được tiêu điểm.
   useEffect(() => {
     const first = FIELD_ORDER.find((key) => errors[key]);
     if (first) form.current.elements[first].focus();
@@ -125,7 +123,6 @@ export default function NewCustomerPage() {
   const change = (event) =>
     setValues((previous) => ({ ...previous, [event.target.name]: event.target.value }));
 
-  /** Rời ô nhập thì thêm dấu chấm hàng nghìn cho dễ đọc. Giá trị sai được giữ nguyên để sửa. */
   function tidy({ target: { name, value } }) {
     const amount = parseSpend(value);
     if (amount !== null) setValues((previous) => ({ ...previous, [name]: formatNumber(amount) }));

@@ -1,5 +1,3 @@
-"""Gán cụm cho khách đã có."""
-
 from fastapi import APIRouter
 
 from backend.app.api.common import IdempotencyKey, SessionDep, error_responses

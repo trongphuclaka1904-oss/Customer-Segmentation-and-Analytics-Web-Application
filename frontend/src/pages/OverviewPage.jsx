@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChartScatter } from "lucide-react";
 import { Link } from "react-router";
 
 import { getCustomers, getSummary } from "../api/client.js";
@@ -11,7 +11,6 @@ import { formatDecimal, formatNumber, formatPercent } from "../lib/format.js";
 import { useApi } from "../lib/useApi.js";
 import { useVersions } from "../lib/versions.jsx";
 
-/** Một thanh 100% chia theo cụm. Phần quá hẹp không ghi số, số đó vẫn có ở thẻ của cụm. */
 function ShareRow({ label, segments, field }) {
   return (
     <div className="share-row">
@@ -20,14 +19,16 @@ function ShareRow({ label, segments, field }) {
         {segments
           .filter((item) => item[field] > 0)
           .map((item) => (
-            <div
+            <Link
               key={item.segment_id}
+              to={`/customers?segment_id=${item.segment_id}`}
+              aria-label={`${segmentLabel(item.segment_id, item.name)}, ${label.toLowerCase()} ${formatPercent(item[field])}. Xem khách hàng`}
               style={{ flexGrow: item[field] }}
               title={`${segmentLabel(item.segment_id, item.name)}: ${formatPercent(item[field])}`}
             >
               <div style={{ background: segmentColor(item.segment_id) }} />
-              {item[field] >= 0.1 && formatPercent(item[field])}
-            </div>
+              {item[field] >= 0.1 && <span>{formatPercent(item[field])}</span>}
+            </Link>
           ))}
       </div>
     </div>
@@ -37,22 +38,29 @@ function ShareRow({ label, segments, field }) {
 function Highlight({ segments }) {
   const top = segments.reduce((best, item) => (item.spend_share > best.spend_share ? item : best));
   return (
-    <section className="highlight">
-      <p className="headline">
-        <strong>{segmentLabel(top.segment_id, top.name)}</strong> chiếm {formatPercent(top.share)} số
-        khách {top.spend_share > top.share ? "nhưng" : "và"} mang về <strong>{formatPercent(top.spend_share)}</strong> tổng chi tiêu.
-      </p>
+    <section className="highlight" aria-label="Tỷ trọng khách hàng và chi tiêu">
+      <div className="headline">
+        <h2>Cụm có tổng chi cao nhất</h2>
+        <strong>{formatPercent(top.spend_share)}</strong>
+        <p>
+          tổng chi tiêu đến từ nhóm <b>{segmentLabel(top.segment_id, top.name)}</b>, chiếm{" "}
+          {formatPercent(top.share)} số khách đã gán cụm.
+        </p>
+      </div>
       <div>
         <ShareRow label="Số khách" segments={segments} field="share" />
         <ShareRow label="Chi tiêu" segments={segments} field="spend_share" />
         <ul className="legend">
           {segments.map((item) => (
             <li key={item.segment_id}>
-              <SegmentMark id={item.segment_id} />
-              {segmentLabel(item.segment_id, item.name)}
+              <Link to={`/customers?segment_id=${item.segment_id}`}>
+                <SegmentMark id={item.segment_id} />
+                {segmentLabel(item.segment_id, item.name)}
+              </Link>
             </li>
           ))}
         </ul>
+        <p className="hint">Chọn một phần trên thanh hoặc tên cụm để xem danh sách khách.</p>
       </div>
     </section>
   );
@@ -76,8 +84,7 @@ function SegmentCard({ segment, overallMedian }) {
         <div>
           <dt>Tỷ trọng chi</dt>
           <dd>{formatPercent(spendShare)}</dd>
-          {/* Tỷ trọng chi chia tỷ trọng khách chính là mức chi mỗi khách so với bình quân. */}
-          {share > 0 && <dd>mỗi khách chi ×{formatDecimal(spendShare / share)} bình quân</dd>}
+          {share > 0 && <dd>×{formatDecimal(spendShare / share)} mức chi bình quân</dd>}
         </div>
       </dl>
       {segment.median_spend && (
@@ -113,6 +120,9 @@ function Overview({ summary, totalCustomers }) {
           {formatNumber(assigned)} khách trong {formatNumber(summary.k)} cụm
           {unassigned > 0 && `, còn ${formatNumber(unassigned)} khách chưa gán`}
         </p>
+        <Link to="/segments" className="compare-link">
+          <ChartScatter size={18} aria-hidden="true" /> So sánh các cụm
+        </Link>
       </div>
       <div className="cards">
         {summary.segments.map((item) => (
@@ -154,7 +164,7 @@ export default function OverviewPage() {
     <>
       <PageHeader
         title="Tổng quan"
-        question="Có những nhóm khách nào, và nhóm nào đóng góp nhiều nhất?"
+        question="Tỷ trọng khách hàng và chi tiêu theo cụm"
       >
         <VersionSelect />
       </PageHeader>

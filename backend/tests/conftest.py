@@ -1,5 +1,3 @@
-"""Fixture dùng chung. Kiểm thử chạy trên PostgreSQL thật, không dùng SQLite."""
-
 from collections.abc import Iterator
 
 import pytest
@@ -21,7 +19,6 @@ def test_database_url() -> str:
     url = get_settings().test_database_url
     if not url:
         pytest.fail("Chưa đặt TEST_DATABASE_URL trong .env")
-    # Kiểm thử xóa toàn bộ bảng, nên chặn trường hợp trỏ nhầm sang database chính.
     if not (make_url(url).database or "").endswith("_test"):
         pytest.fail("Tên database trong TEST_DATABASE_URL phải kết thúc bằng _test")
     return url
@@ -45,7 +42,6 @@ def engine(test_database_url: str, alembic_config: Config) -> Iterator[Engine]:
 
 @pytest.fixture
 def session(engine: Engine) -> Iterator[Session]:
-    """Mỗi ca chạy trong một giao dịch và luôn được hoàn tác."""
     with engine.connect() as connection:
         transaction = connection.begin()
         with Session(connection, join_transaction_mode="create_savepoint") as session:
@@ -62,7 +58,6 @@ def client(session: Session) -> Iterator[TestClient]:
 
 @pytest.fixture
 def factory(session: Session, tmp_path, monkeypatch) -> Factory:
-    """Tạo dữ liệu mẫu, dùng gói và hàm ML giả trong thư mục tạm."""
     monkeypatch.setattr(get_settings(), "model_dir", tmp_path)
     fake_model.install(monkeypatch)
     return Factory(session, tmp_path)
@@ -70,8 +65,6 @@ def factory(session: Session, tmp_path, monkeypatch) -> Factory:
 
 @pytest.fixture
 def live(engine: Engine, tmp_path, monkeypatch) -> Iterator[Factory]:
-    """Mỗi yêu cầu dùng một kết nối riêng và commit thật, để kiểm tra yêu cầu đồng thời."""
-
     def new_session():
         with Session(engine) as session:
             yield session

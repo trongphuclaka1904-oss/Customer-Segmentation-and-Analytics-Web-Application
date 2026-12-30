@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test src/lib/"
+    "test": "node --test src/lib/lib.test.js"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^6.0.1",
