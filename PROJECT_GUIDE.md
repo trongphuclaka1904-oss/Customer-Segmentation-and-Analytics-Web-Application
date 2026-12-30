@@ -180,6 +180,7 @@ Giữ bốn bảng `customers`, `model_versions`, `customer_segments`, `api_oper
 | `GET /customers/{id}` | **Mới.** Hồ sơ, so sánh với cụm, lịch sử gán |
 | `POST /customers` | **Thêm** khoảng cách tới tâm và cảnh báo bất thường |
 | `POST /cluster` | **Thêm** hai thông tin như trên |
+| `POST /cluster/preview` | **Mới.** Thử gán sáu khoản chi giả định, kèm tọa độ để vẽ. Không ghi database |
 | `GET /segments/summary` | **Thêm** tỷ trọng chi tiêu của cụm |
 | `GET /segments/visualization` | **Thêm** tổng chi và nhóm hàng chi nhiều nhất của từng khách |
 | `GET /cluster-history` | Giữ nguyên |
@@ -352,9 +353,9 @@ Làm lần lượt bằng dữ liệu demo, không phải chờ mô hình thật
 
 **G4. API What-If**
 
-- [ ] `POST /cluster/preview` nhận sáu khoản chi, trả cụm, khoảng cách, cảnh báo bất thường và tọa độ PCA
-- [ ] Dùng lại `assign` và `project`, không huấn luyện lại
-- [ ] Xong khi: kết quả trùng với `POST /customers` cho cùng sáu số, và số dòng trong cả bốn bảng không đổi
+- [x] `POST /cluster/preview` nhận sáu khoản chi, trả cụm, khoảng cách, cảnh báo bất thường và tọa độ PCA
+- [x] Dùng lại `assign` và `project`, không huấn luyện lại
+- [x] Xong khi: kết quả trùng với `POST /customers` cho cùng sáu số, và số dòng trong cả bốn bảng không đổi
 
 **G5. Màn hình What-If**
 

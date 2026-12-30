@@ -62,7 +62,9 @@ class CustomerQuery(CustomerFilter, PageQuery):
 SpendInput = Annotated[int, Field(strict=True, ge=0, le=MAX_SPEND)]
 
 
-class CustomerCreate(BaseModel):
+class SpendValues(BaseModel):
+    """Sáu khoản chi, là toàn bộ những gì mô hình dùng để chia cụm."""
+
     model_config = ConfigDict(extra="forbid")
 
     fresh: SpendInput
@@ -71,6 +73,9 @@ class CustomerCreate(BaseModel):
     frozen: SpendInput
     detergents_paper: SpendInput
     delicassen: SpendInput
+
+
+class CustomerCreate(SpendValues):
     channel: Annotated[int, Field(strict=True, ge=1, le=2)] | None = None
     region: Annotated[int, Field(strict=True, ge=1, le=3)] | None = None
     assign_segment: bool = Field(False, strict=True, description="Gán cụm ngay khi tạo")
@@ -119,6 +124,16 @@ class CustomerCreated(Response):
 
 class ClusterResult(NewAssignment):
     customer_id: int
+
+
+class ClusterPreview(Response):
+    segment_id: int
+    segment_name: str | None
+    model_version: str
+    distance_to_center: float
+    is_unusual: bool
+    pc1: float
+    pc2: float
 
 
 class Customer(Response):

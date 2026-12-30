@@ -7,7 +7,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.models import Customer, ModelVersion
-from backend.app.services.assignments import latest_assignments, predict
+from backend.app.schemas import SpendValues
+from backend.app.services.assignments import (
+    latest_assignments,
+    predict,
+    predict_one,
+    spend_matrix,
+)
 from backend.app.services.model_registry import load_package
 from ml import inference, profiling
 from ml.feature_schema import FEATURES
@@ -58,6 +64,12 @@ def project_customers(assigned: AssignedCustomers, version: ModelVersion) -> np.
     if len(assigned) == 0:
         return np.empty((0, 2))
     return inference.project(package, assigned.X)
+
+
+def preview_customer(version: ModelVersion, spend: SpendValues) -> dict:
+    """Thử sáu khoản chi giả định. Hàm không nhận session nên không thể ghi vào database."""
+    pc1, pc2 = inference.project(load_package(version), spend_matrix([spend]))[0].tolist()
+    return predict_one(version, spend) | {"pc1": pc1, "pc2": pc2}
 
 
 def spend_highlights(assigned: AssignedCustomers) -> list[tuple[int, str | None]]:

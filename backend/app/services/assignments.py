@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.errors import ApiError
 from backend.app.models import Customer, CustomerSegment, ModelVersion
-from backend.app.schemas import CustomerCreate
+from backend.app.schemas import CustomerCreate, SpendValues
 from backend.app.services.model_registry import load_package, require_version, segment_name
 from backend.app.services.operations import run_once
 from ml import inference
@@ -21,7 +21,7 @@ from ml.feature_schema import FEATURES
 ACTIVATION_LOCK = 7_292_001
 
 
-def spend_matrix(customers: list[Customer]) -> np.ndarray:
+def spend_matrix(customers: list[Customer] | list[SpendValues]) -> np.ndarray:
     rows = [[getattr(row, name) for name in FEATURES] for row in customers]
     return np.array(rows, dtype="float64").reshape(-1, len(FEATURES))
 
@@ -35,6 +35,19 @@ def predict(version: ModelVersion, X: np.ndarray) -> tuple[np.ndarray, np.ndarra
     return segment_ids, distances
 
 
+def predict_one(version: ModelVersion, spend: Customer | SpendValues) -> dict:
+    """Kết quả gán một khách. Gán thật và thử trước đều gọi hàm này nên luôn ra cùng kết quả."""
+    segment_ids, distances = predict(version, spend_matrix([spend]))
+    segment_id, distance = int(segment_ids[0]), float(distances[0])
+    return {
+        "segment_id": segment_id,
+        "segment_name": segment_name(version, segment_id),
+        "model_version": version.version,
+        "distance_to_center": distance,
+        "is_unusual": distance > version.model_metadata["distance_threshold"],
+    }
+
+
 def database_time(session: Session) -> datetime:
     """Dùng đồng hồ của database cho mọi lượt gán để thứ tự lịch sử luôn đúng."""
     return session.scalar(select(func.clock_timestamp()))
@@ -42,23 +55,15 @@ def database_time(session: Session) -> datetime:
 
 def _assign(session: Session, customer: Customer, operation_id: UUID) -> tuple[dict, CustomerSegment]:
     version = require_version(session, None)
-    segment_ids, distances = predict(version, spend_matrix([customer]))
+    prediction = predict_one(version, customer)
     assignment = CustomerSegment(
         customer_id=customer.id,
         model_version=version.version,
-        segment_id=int(segment_ids[0]),
+        segment_id=prediction["segment_id"],
         assigned_at=database_time(session),
         operation_id=operation_id,
     )
-    result = {
-        "segment_id": assignment.segment_id,
-        "segment_name": segment_name(version, assignment.segment_id),
-        "model_version": version.version,
-        "assigned_at": assignment.assigned_at.isoformat(),
-        "distance_to_center": float(distances[0]),
-        "is_unusual": bool(distances[0] > version.model_metadata["distance_threshold"]),
-    }
-    return result, assignment
+    return prediction | {"assigned_at": assignment.assigned_at.isoformat()}, assignment
 
 
 def _wait_for_activation(session: Session) -> None:
