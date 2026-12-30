@@ -1192,17 +1192,17 @@ figcaption .hint {
 
 /* Trang nền tối chỉ đổi giá trị biến, các thành phần dùng chung không cần viết lại. */
 .night {
-  --text: #f3ecf7;
-  --muted: #bbaac8;
-  --line: #43305f;
-  --control: #8f7ba6;
-  --page: #1a0f2e;
-  --surface: #251840;
-  --accent: #dcc0ff;
+  --text: #eaf2fb;
+  --muted: #a9bdd3;
+  --line: #27435f;
+  --control: #7f9ab8;
+  --page: #08131f;
+  --surface: #10243a;
+  --accent: #8cc9ff;
   --accent-dark: var(--text);
-  --accent-soft: #35254f;
+  --accent-soft: #1c3a58;
   --success: #7ed6a0;
-  --success-soft: #1f3d33;
+  --success-soft: #173d38;
 
   color: var(--text);
   color-scheme: dark;
@@ -1213,7 +1213,7 @@ main:has(.night-page) {
 }
 
 .layout:has(.night-page) {
-  background: #1a0f2e;
+  background: #08131f;
 }
 
 /* Bảng thông tin luôn có chỗ riêng, để chọn một ngôi sao không làm bản đồ đổi cỡ. */
@@ -1252,7 +1252,7 @@ main:has(.night-page) {
   position: relative;
   height: max(24rem, calc(100vh - 18rem));
   overflow: hidden;
-  background: radial-gradient(ellipse at center, #241545, var(--page) 75%);
+  background: radial-gradient(ellipse at center, #0c1f3a, var(--page) 75%);
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
@@ -1519,7 +1519,7 @@ main:has(.night-page) {
   gap: 1rem 2rem;
   margin-top: 1.25rem;
   padding: 1.5rem 2rem;
-  background: var(--page) radial-gradient(ellipse at 80% 50%, #3d2470, transparent 70%);
+  background: var(--page) radial-gradient(ellipse at 80% 50%, #1a4474, transparent 70%);
   border-radius: var(--radius);
 }
 
